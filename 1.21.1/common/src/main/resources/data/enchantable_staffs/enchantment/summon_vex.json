@@ -1,0 +1,22 @@
+{
+  "description": {
+    "translate": "enchantment.enchantable_staffs.summon_vex"
+  },
+  "supported_items": "#enchantable_staffs:spell_holders",
+  "primary_items": "#enchantable_staffs:spell_holders",
+  "exclusive_set": "#enchantable_staffs:spells",
+  "weight": 5,
+  "max_level": 1,
+  "min_cost": {
+    "base": 10,
+    "per_level_above_first": 10
+  },
+  "max_cost": {
+    "base": 50,
+    "per_level_above_first": 0
+  },
+  "anvil_cost": 2,
+  "slots": [
+    "hand"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " zz",
+    " xz",
+    "y  "
+  ],
+  "key": {
+    "z": {
+      "item": "minecraft:iron_ingot"
+    },
+    "x": {
+      "item": "enchantable_staffs:iron_staff"
+    },
+    "y": {
+      "item": "minecraft:emerald"
+    }
+  },
+  "result": {
+    "id": "enchantable_staffs:reinforced_iron_staff",
+    "count": 1
+  }
+}

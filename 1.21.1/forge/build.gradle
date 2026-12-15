@@ -1,0 +1,99 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+base {
+    archivesName = "${mod_id}-forge-${minecraft_version}"
+}
+
+def common = project(':common')
+def e2eRun = project.hasProperty('e2e')
+evaluationDependsOn(':common')
+
+sourceSets {
+    // End-to-end session (./gradlew :forge:runServer -Pe2e, then :forge:runClient -Pe2e). Never part of the mod jar.
+    e2e {
+        java.srcDir common.file('src/e2e/java')
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
+minecraft {
+    // Forge runs on Mojang's names since 1.20.6: no reobfuscation, no refmap.
+    mappings channel: 'official', version: minecraft_version
+    reobf = false
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            // Forge reads mixin configs from the jar manifest (see jar below); dev runs have no jar.
+            args "-mixin.config=${mod_id}.mixins.json"
+            mods {
+                modRun {
+                    source sourceSets.main
+                }
+            }
+        }
+        client {
+            if (e2eRun) {
+                // ./gradlew :forge:runClient -Pe2e : joins localhost and runs the end-to-end session
+                workingDirectory project.file('build/e2e-client')
+                property 'enchantable_staffs.e2e', 'true'
+                property 'enchantable_staffs.e2e.healCost', "${project.findProperty('e2eHealCost') ?: 100}"
+                args '--quickPlayMultiplayer', 'localhost:25565'
+                mods { e2e { source sourceSets.e2e } }
+            }
+        }
+        server {
+            workingDirectory project.file(e2eRun ? 'build/e2e-server' : 'run-server')
+            args '--nogui'
+            if (e2eRun) {
+                property 'enchantable_staffs.e2e', 'true'
+                mods { e2e { source sourceSets.e2e } }
+            }
+        }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    implementation("net.blay09.mods:balm-forge:${balm_version}") { transitive = false }
+    // Balm's keybinding library. The Balm jar on CurseForge/Modrinth bundles it; the maven one doesn't.
+    runtimeOnly("net.blay09.mods:kuma-api-forge:${kuma_version}") { transitive = false }
+}
+
+tasks.named('compileJava', JavaCompile) {
+    source(common.sourceSets.main.java)
+}
+
+tasks.named('sourcesJar', Jar) {
+    from(common.sourceSets.main.allSource)
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+processResources {
+    from(common.sourceSets.main.resources)
+    inputs.properties modProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand modProperties
+    }
+    // The refmap only exists on Fabric (intermediary names); this loader runs on Mojang names.
+    filesMatching("${mod_id}.mixins.json") {
+        filter { String line -> line.contains('"refmap"') ? null : line }
+    }
+}
+
+// Put classes and resources in one directory so the dev runtime sees a single mod root.
+sourceSets.each {
+    def dir = layout.buildDirectory.dir("sourcesSets/$it.name")
+    it.output.resourcesDir = dir
+    it.java.destinationDirectory = dir
+}
+
+tasks.named('jar', Jar) {
+    // Forge 52 loads mixin configs from this manifest attribute ([[mixins]] in mods.toml is a NeoForge feature).
+    manifest.attributes('MixinConfigs': "${mod_id}.mixins.json")
+}

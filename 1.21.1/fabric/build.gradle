@@ -1,0 +1,99 @@
+apply plugin: 'fabric-loom'
+
+base {
+    archivesName = "${mod_id}-fabric-${minecraft_version}"
+}
+
+def common = project(':common')
+evaluationDependsOn(':common')
+
+sourceSets {
+    // Server-side game tests (./gradlew :fabric:runGametest). Never part of the mod jar.
+    gametest {
+        java.srcDir common.file('src/e2e/java')
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
+loom {
+    mods {
+        enchantable_staffs {
+            sourceSet sourceSets.main
+        }
+        enchantable_staffs_gametest {
+            sourceSet sourceSets.gametest
+        }
+    }
+    mixin {
+        defaultRefmapName = "${mod_id}.refmap.json"
+    }
+    runs {
+        client {
+            client()
+            configName = 'Fabric Client'
+            ideConfigGenerated = true
+            runDir 'run'
+        }
+        server {
+            server()
+            configName = 'Fabric Server'
+            ideConfigGenerated = true
+            runDir 'run-server'
+        }
+        gametest {
+            server()
+            configName = 'Fabric Game Test'
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.get()}/gametest/report.xml"
+            runDir 'build/gametest'
+            source sourceSets.gametest
+            ideConfigGenerated = false
+        }
+        // End-to-end session: ./gradlew :fabric:runE2eServer, then :fabric:runE2eClient (joins localhost).
+        e2eServer {
+            server()
+            configName = 'Fabric E2E Server'
+            vmArg '-Denchantable_staffs.e2e=true'
+            runDir 'build/e2e-server'
+            source sourceSets.gametest
+            ideConfigGenerated = false
+        }
+        e2eClient {
+            client()
+            configName = 'Fabric E2E Client'
+            vmArg '-Denchantable_staffs.e2e=true'
+            vmArg "-Denchantable_staffs.e2e.healCost=${project.findProperty('e2eHealCost') ?: 100}"
+            programArgs '--quickPlayMultiplayer', 'localhost:25565'
+            runDir 'build/e2e-client'
+            source sourceSets.gametest
+            ideConfigGenerated = false
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    modImplementation("net.blay09.mods:balm-fabric:${balm_version}") { transitive = false }
+}
+
+tasks.named('compileJava', JavaCompile) {
+    source(common.sourceSets.main.java)
+}
+
+tasks.named('sourcesJar', Jar) {
+    from(common.sourceSets.main.allSource)
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+processResources {
+    from(common.sourceSets.main.resources)
+    inputs.properties modProperties
+    filesMatching(['fabric.mod.json', 'pack.mcmeta']) {
+        expand modProperties
+    }
+}

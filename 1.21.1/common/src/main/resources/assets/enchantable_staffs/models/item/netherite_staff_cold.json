@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "enchantable_staffs:item/netherite_staff_cold"
+  }
+}

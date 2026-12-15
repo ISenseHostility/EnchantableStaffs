@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": [],
+  "base": {
+    "item": "enchantable_staffs:iron_staff"
+  },
+  "addition": {
+    "item": "minecraft:gold_block"
+  },
+  "result": {
+    "id": "enchantable_staffs:gold_staff",
+    "count": 1
+  }
+}

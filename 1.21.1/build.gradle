@@ -1,0 +1,79 @@
+plugins {
+    // Loom is shared by common and fabric, so it is declared once here.
+    // ModDevGradle and ForgeGradle are applied in their own subprojects.
+    id 'fabric-loom' version '1.11.8' apply false
+}
+
+subprojects {
+    apply plugin: 'java'
+
+    group = mod_group
+    version = mod_version
+
+    java {
+        toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+        withSourcesJar()
+    }
+
+    repositories {
+        // Mojang's library server first: it carries LWJGL & co., which keeps
+        // Maven Central (rate limited) out of the hot path.
+        maven {
+            name = 'Mojang'
+            url = 'https://libraries.minecraft.net/'
+        }
+        maven {
+            name = 'TwelveIterations'
+            url = 'https://maven.twelveiterations.com/repository/maven-public/'
+            content { includeGroup 'net.blay09.mods' }
+        }
+        mavenCentral()
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = java_version as int
+    }
+
+    // Everything that ends up in a jar gets the same metadata, so the
+    // fabric.mod.json / mods.toml templates can be expanded the same way.
+    ext.modProperties = [
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_version            : mod_version,
+            mod_group              : mod_group,
+            mod_author             : mod_author,
+            mod_license            : mod_license,
+            mod_description        : mod_description,
+            mod_homepage           : mod_homepage,
+            mod_sources            : mod_sources,
+            mod_issues             : mod_issues,
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            fabric_minecraft_range : fabric_minecraft_range,
+            fabric_loader_version  : fabric_loader_version,
+            fabric_balm_range      : fabric_balm_range,
+            balm_version_range     : balm_version_range,
+            neoforge_loader_range  : neoforge_loader_range,
+            neoforge_version_range : neoforge_version_range,
+            forge_loader_range     : forge_loader_range,
+            forge_version_range    : forge_version_range,
+            java_version           : java_version,
+    ]
+
+    tasks.named('jar', Jar) {
+        from(rootProject.file('../LICENSE')) {
+            rename { "LICENSE_${mod_id}" }
+        }
+        manifest {
+            attributes([
+                    'Specification-Title'   : mod_name,
+                    'Specification-Vendor'  : mod_author,
+                    'Specification-Version' : mod_version,
+                    'Implementation-Title'  : project.name,
+                    'Implementation-Version': mod_version,
+                    'Implementation-Vendor' : mod_author,
+            ])
+        }
+    }
+}
