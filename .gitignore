@@ -120,3 +120,7 @@ run/
 # Dev run directories
 run-server/
 .kotlin/
+
+# Python
+__pycache__/
+*.pyc
