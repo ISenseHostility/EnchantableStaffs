@@ -5,9 +5,9 @@ name: Publish
 # Setup (repository Settings > Secrets and variables > Actions):
 #   secrets    MODRINTH_TOKEN    Modrinth personal access token with the "Create versions" scope
 #              CURSEFORGE_TOKEN  CurseForge API token (https://legacy.curseforge.com/account/api-tokens)
-#   variables  MODRINTH_ID       Modrinth project id (k3Aee3Kd for enchantable-staffs)
-#              CURSEFORGE_ID     CurseForge project id (the number under "About Project")
-# A platform whose token or id is missing is skipped.
+# The project ids are set below (Modrinth k3Aee3Kd, CurseForge 457617). mc-publish needs
+# the ids, not slugs: without them it tries the mod id as a CurseForge slug and fails.
+# Repository variables MODRINTH_ID and CURSEFORGE_ID override them if set.
 #
 # Run it by publishing a GitHub release tagged with the mod version (v3.0.0 or 3.0.0;
 # a pre-release goes out as beta), or by hand from the Actions tab.
@@ -98,9 +98,9 @@ jobs:
 
       - uses: Kir-Antipov/mc-publish@v3.3
         with:
-          modrinth-id: ${{ vars.MODRINTH_ID }}
+          modrinth-id: ${{ vars.MODRINTH_ID || 'k3Aee3Kd' }}
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-          curseforge-id: ${{ vars.CURSEFORGE_ID }}
+          curseforge-id: ${{ vars.CURSEFORGE_ID || '457617' }}
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
           # On a release, also attach the jars to it.
           github-token: ${{ github.event_name == 'release' && secrets.GITHUB_TOKEN || '' }}

@@ -1,7 +1,8 @@
 name: Update Modrinth description
 
 # Replaces the Modrinth project description with docs/modrinth.md.
-# Needs the MODRINTH_TOKEN secret with the "Write projects" scope and the MODRINTH_ID variable.
+# Needs the MODRINTH_TOKEN secret with the "Write projects" scope. The project id is k3Aee3Kd
+# unless the MODRINTH_ID repository variable overrides it.
 # The page's images load from the default branch, so merge docs/images there first.
 # (CurseForge has no API for descriptions: paste docs/curseforge.html into its HTML editor.)
 
@@ -20,11 +21,11 @@ jobs:
       - name: Update description
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-          MODRINTH_ID: ${{ vars.MODRINTH_ID }}
+          MODRINTH_ID: ${{ vars.MODRINTH_ID || 'k3Aee3Kd' }}
         run: |
           set -euo pipefail
           if [ -z "$MODRINTH_TOKEN" ] || [ -z "$MODRINTH_ID" ]; then
-            echo "::error::Set the MODRINTH_TOKEN secret and the MODRINTH_ID variable first"; exit 1
+            echo "::error::Set the MODRINTH_TOKEN secret first"; exit 1
           fi
           jq -n --rawfile body docs/modrinth.md '{body: $body}' > payload.json
           status=$(curl -sS -o response.txt -w '%{http_code}' -X PATCH \
