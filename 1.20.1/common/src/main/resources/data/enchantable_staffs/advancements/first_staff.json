@@ -1,0 +1,35 @@
+{
+  "parent": "enchantable_staffs:root",
+  "display": {
+    "icon": {
+      "item": "enchantable_staffs:iron_staff"
+    },
+    "title": {
+      "translate": "advancements.enchantable_staffs.first_staff.title"
+    },
+    "description": {
+      "translate": "advancements.enchantable_staffs.first_staff.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_staff": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "tag": "enchantable_staffs:staffs"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_staff"
+    ]
+  ]
+}

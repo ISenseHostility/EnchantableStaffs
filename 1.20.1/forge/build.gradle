@@ -1,0 +1,108 @@
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'org.spongepowered.mixin'
+
+base {
+    archivesName = "${mod_id}-forge-${minecraft_version}"
+}
+
+def common = project(':common')
+evaluationDependsOn(':common')
+
+sourceSets {
+    // End-to-end session (./gradlew :forge:runE2eServer, then :forge:runE2eClient). Never part of the mod jar.
+    e2e {
+        java.srcDir common.file('src/e2e/java')
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            mods {
+                modRun {
+                    source sourceSets.main
+                }
+            }
+        }
+        client {
+        }
+        server {
+            workingDirectory project.file('run-server')
+            args '--nogui'
+        }
+        e2eServer {
+            parent runs.server
+            workingDirectory project.file('build/e2e-server')
+            property 'enchantable_staffs.e2e', 'true'
+            args '--nogui'
+            mods {
+                e2e {
+                    source sourceSets.e2e
+                }
+            }
+        }
+        e2eClient {
+            parent runs.client
+            workingDirectory project.file('build/e2e-client')
+            property 'enchantable_staffs.e2e', 'true'
+            property 'enchantable_staffs.e2e.healCost', "${project.findProperty('e2eHealCost') ?: 100}"
+            args '--quickPlayMultiplayer', 'localhost:25565'
+            mods {
+                e2e {
+                    source sourceSets.e2e
+                }
+            }
+        }
+    }
+}
+
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    implementation(fg.deobf("net.blay09.mods:balm-forge:${balm_version}")) { transitive = false }
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+tasks.named('compileJava', JavaCompile) {
+    source(common.sourceSets.main.java)
+}
+
+tasks.named('sourcesJar', Jar) {
+    from(common.sourceSets.main.allSource)
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+processResources {
+    from(common.sourceSets.main.resources)
+    inputs.properties modProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand modProperties
+    }
+}
+
+jar {
+    manifest {
+        attributes 'MixinConfigs': "${mod_id}.mixins.json"
+    }
+    finalizedBy 'reobfJar'
+}
+
+// Put classes and resources in one directory so the dev runtime sees a single mod root.
+sourceSets.each {
+    def dir = layout.buildDirectory.dir("sourcesSets/$it.name")
+    it.output.resourcesDir = dir
+    it.java.destinationDirectory = dir
+}

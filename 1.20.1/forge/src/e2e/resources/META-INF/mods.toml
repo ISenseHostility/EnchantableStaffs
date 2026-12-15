@@ -1,0 +1,15 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "GPL-3.0-or-later"
+
+[[mods]]
+modId = "enchantable_staffs_e2e"
+version = "1.0.0"
+displayName = "Enchantable Staffs E2E"
+
+[[dependencies.enchantable_staffs_e2e]]
+modId = "enchantable_staffs"
+mandatory = true
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
