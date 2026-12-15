@@ -1,0 +1,28 @@
+// The common project only compiles against vanilla Minecraft + Balm's common API.
+// Its sources and resources are compiled into each loader jar.
+apply plugin: 'fabric-loom'
+
+base {
+    archivesName = "${mod_id}-common-${minecraft_version}"
+}
+
+loom {
+    // Common code must never reference loader classes; no run configs either.
+    runs.configureEach { ideConfigGenerated = false }
+    mixin { useLegacyMixinAp = false }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+
+    // Only for the Mixin + MixinExtras annotations; nothing else from the loader is used.
+    modCompileOnly "net.fabricmc:fabric-loader:${fabric_loader_version}"
+
+    // Balm common is published with Mojang names, so it is used as-is (no remapping).
+    compileOnly "net.blay09.mods:balm-common:${balm_version}"
+}
+
+// Nothing consumes the common jar itself.
+tasks.named('remapJar') { enabled = false }
+tasks.named('remapSourcesJar') { enabled = false }

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "enchantable_staffs:item/gold_staff_heat"
+  }
+}

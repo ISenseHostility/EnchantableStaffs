@@ -1,0 +1,40 @@
+package isensehostility.enchantable_staffs;
+
+import isensehostility.enchantable_staffs.config.ModConfig;
+import isensehostility.enchantable_staffs.event.ModEvents;
+import isensehostility.enchantable_staffs.network.ModNetworking;
+import isensehostility.enchantable_staffs.registry.ModEffects;
+import isensehostility.enchantable_staffs.registry.ModEnchantments;
+import isensehostility.enchantable_staffs.registry.ModItems;
+import isensehostility.enchantable_staffs.registry.ModPotions;
+import isensehostility.enchantable_staffs.registry.ModRecipes;
+import net.blay09.mods.balm.api.Balm;
+import net.minecraft.resources.ResourceLocation;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Loader-independent entrypoint. Fabric and Forge call {@link #initialize()} through Balm.
+ */
+public final class EnchantableStaffs {
+    public static final String MOD_ID = "enchantable_staffs";
+    public static final Logger LOGGER = LoggerFactory.getLogger("Enchantable Staffs");
+
+    private EnchantableStaffs() {
+    }
+
+    public static void initialize() {
+        ModConfig.register();
+        ModEffects.initialize(Balm.getRegistries());
+        ModPotions.initialize(Balm.getRegistries());
+        ModEnchantments.initialize(Balm.getRegistries());
+        ModItems.initialize(Balm.getItems());
+        ModRecipes.initialize(Balm.getRecipes());
+        ModNetworking.initialize(Balm.getNetworking());
+        ModEvents.initialize(Balm.getEvents());
+    }
+
+    public static ResourceLocation id(String path) {
+        return new ResourceLocation(MOD_ID, path);
+    }
+}

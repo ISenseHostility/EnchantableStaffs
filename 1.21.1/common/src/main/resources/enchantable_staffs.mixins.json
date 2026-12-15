@@ -1,0 +1,26 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "isensehostility.enchantable_staffs.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "enchantable_staffs.refmap.json",
+  "mixins": [
+    "AnvilMenuMixin",
+    "DragonFireballMixin",
+    "EnchantBookForEmeraldsMixin",
+    "EnchantmentHelperMixin",
+    "EnchantmentMixin",
+    "EnchantRandomlyFunctionMixin",
+    "ItemStackMixin",
+    "LivingEntityMixin",
+    "MobAccessor",
+    "PotionBrewingMixin",
+    "ServerPlayerMixin"
+  ],
+  "client": [
+    "client.MinecraftMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:blue_ice",
+    "minecraft:shroomlight",
+    "minecraft:cake",
+    "minecraft:emerald_block",
+    "minecraft:ender_eye"
+  ]
+}

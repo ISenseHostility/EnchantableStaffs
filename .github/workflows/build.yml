@@ -1,0 +1,51 @@
+name: Build
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md', 'docs/**', 'tools/**']
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.minecraft }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ['1.20.1', '1.21.1']
+    defaults:
+      run:
+        working-directory: ${{ matrix.minecraft }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Forge's toolchain for 1.20.1 needs Java 17; 1.21.1 builds with Java 21 (also the one running Gradle).
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: ./gradlew build --stacktrace -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
+
+      - name: Game tests (Fabric)
+        run: ./gradlew :fabric:runGametest --stacktrace -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jars-${{ matrix.minecraft }}
+          path: |
+            ${{ matrix.minecraft }}/*/build/libs/*.jar
+            !${{ matrix.minecraft }}/common/build/libs/*.jar
+            !${{ matrix.minecraft }}/*/build/libs/*-sources.jar
+          if-no-files-found: error

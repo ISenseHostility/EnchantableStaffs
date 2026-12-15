@@ -1,0 +1,119 @@
+name: Publish
+
+# Publishes every loader jar of every Minecraft version to Modrinth and CurseForge.
+#
+# Setup (repository Settings > Secrets and variables > Actions):
+#   secrets    MODRINTH_TOKEN    Modrinth personal access token with the "Create versions" scope
+#              CURSEFORGE_TOKEN  CurseForge API token (https://legacy.curseforge.com/account/api-tokens)
+#   variables  MODRINTH_ID       Modrinth project id (k3Aee3Kd for enchantable-staffs)
+#              CURSEFORGE_ID     CurseForge project id (the number under "About Project")
+# A platform whose token or id is missing is skipped.
+#
+# Run it by publishing a GitHub release tagged with the mod version (v3.0.0 or 3.0.0;
+# a pre-release goes out as beta), or by hand from the Actions tab.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version-type:
+        description: Release channel
+        type: choice
+        options: [release, beta, alpha]
+        default: release
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: version
+        name: Read and compare versions
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          v120=$(sed -n 's/^mod_version=//p' 1.20.1/gradle.properties)
+          v121=$(sed -n 's/^mod_version=//p' 1.21.1/gradle.properties)
+          if [ "$v120" != "$v121" ]; then
+            echo "::error::mod_version differs: 1.20.1 has $v120, 1.21.1 has $v121"; exit 1
+          fi
+          if [ -n "$TAG" ] && [ "${TAG#v}" != "$v121" ]; then
+            echo "::error::Release tag $TAG does not match mod_version $v121"; exit 1
+          fi
+          if ! grep -q "^## $v121\$" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## $v121' section"; exit 1
+          fi
+          echo "version=$v121" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    uses: ./.github/workflows/build.yml
+
+  publish:
+    name: Publish ${{ matrix.minecraft }} ${{ matrix.loader }}
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - { minecraft: '1.20.1', loader: fabric, name: Fabric, java: 17, dependencies: "balm(required){modrinth:balm}{curseforge:balm}\nfabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}" }
+          - { minecraft: '1.20.1', loader: forge, name: Forge, java: 17, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
+          - { minecraft: '1.21.1', loader: fabric, name: Fabric, java: 21, dependencies: "balm(required){modrinth:balm}{curseforge:balm}\nfabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}" }
+          - { minecraft: '1.21.1', loader: neoforge, name: NeoForge, java: 21, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
+          - { minecraft: '1.21.1', loader: forge, name: Forge, java: 21, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: jars-${{ matrix.minecraft }}
+          path: jars
+
+      - name: Release notes
+        run: |
+          set -euo pipefail
+          awk -v v="## $VERSION" '$0 == v {on = 1; next} /^## / && on {exit} on' CHANGELOG.md > notes.md
+          test -s notes.md
+          echo "JAR=jars/${{ matrix.loader }}/build/libs/enchantable_staffs-${{ matrix.loader }}-${{ matrix.minecraft }}-$VERSION.jar" >> "$GITHUB_ENV"
+
+      - name: Check jar
+        run: test -f "$JAR" || { ls -R jars; exit 1; }
+
+      - uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ vars.MODRINTH_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          curseforge-id: ${{ vars.CURSEFORGE_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          # On a release, also attach the jars to it.
+          github-token: ${{ github.event_name == 'release' && secrets.GITHUB_TOKEN || '' }}
+          github-tag: ${{ github.event.release.tag_name }}
+
+          files: ${{ env.JAR }}
+          name: Enchantable Staffs ${{ env.VERSION }} (${{ matrix.name }} ${{ matrix.minecraft }})
+          version: ${{ env.VERSION }}+${{ matrix.loader }}-${{ matrix.minecraft }}
+          version-type: ${{ github.event_name == 'release' && (github.event.release.prerelease && 'beta' || 'release') || inputs.version-type }}
+          changelog-file: notes.md
+          loaders: ${{ matrix.loader }}
+          game-versions: ${{ matrix.minecraft }}
+          java: ${{ matrix.java }}
+          dependencies: ${{ matrix.dependencies }}
+          retry-attempts: 3
+          retry-delay: 10000

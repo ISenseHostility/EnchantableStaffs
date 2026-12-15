@@ -1,0 +1,92 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+base {
+    archivesName = "${mod_id}-neoforge-${minecraft_version}"
+}
+
+def common = project(':common')
+evaluationDependsOn(':common')
+
+sourceSets {
+    // End-to-end session (./gradlew :neoforge:runE2eServer, then :neoforge:runE2eClient). Never part of the mod jar.
+    e2e {
+        java.srcDir common.file('src/e2e/java')
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
+neoForge {
+    version = neoforge_version
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        e2e {
+            sourceSet sourceSets.e2e
+        }
+    }
+
+    runs {
+        configureEach {
+            systemProperty 'forge.logging.console.level', 'info'
+            loadedMods = [mods."${mod_id}"]
+        }
+        client {
+            client()
+            gameDirectory = project.file('run')
+        }
+        server {
+            server()
+            gameDirectory = project.file('run-server')
+            programArgument '--nogui'
+        }
+        e2eServer {
+            server()
+            gameDirectory = project.file('build/e2e-server')
+            programArgument '--nogui'
+            systemProperty 'enchantable_staffs.e2e', 'true'
+            sourceSet = sourceSets.e2e
+            loadedMods = [mods."${mod_id}", mods.e2e]
+            ideName = 'NeoForge E2E Server'
+        }
+        e2eClient {
+            client()
+            gameDirectory = project.file('build/e2e-client')
+            programArguments.addAll '--quickPlayMultiplayer', 'localhost:25565'
+            systemProperty 'enchantable_staffs.e2e', 'true'
+            systemProperty 'enchantable_staffs.e2e.healCost', "${project.findProperty('e2eHealCost') ?: 100}"
+            sourceSet = sourceSets.e2e
+            loadedMods = [mods."${mod_id}", mods.e2e]
+            ideName = 'NeoForge E2E Client'
+        }
+    }
+}
+
+dependencies {
+    implementation("net.blay09.mods:balm-neoforge:${balm_version}") { transitive = false }
+}
+
+tasks.named('compileJava', JavaCompile) {
+    source(common.sourceSets.main.java)
+}
+
+tasks.named('sourcesJar', Jar) {
+    from(common.sourceSets.main.allSource)
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+processResources {
+    from(common.sourceSets.main.resources)
+    inputs.properties modProperties
+    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
+        expand modProperties
+    }
+    // The refmap only exists on Fabric (intermediary names); this loader runs on Mojang names.
+    filesMatching("${mod_id}.mixins.json") {
+        filter { String line -> line.contains('"refmap"') ? null : line }
+    }
+}
