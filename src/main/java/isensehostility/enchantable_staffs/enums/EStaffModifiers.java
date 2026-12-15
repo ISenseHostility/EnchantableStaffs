@@ -1,27 +1,22 @@
 package isensehostility.enchantable_staffs.enums;
 
-import isensehostility.enchantable_staffs.EnchantableStaffs;
-import isensehostility.enchantable_staffs.StaffUtils;
 import isensehostility.enchantable_staffs.item.Staff;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.ItemTags;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.Ingredient;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.List;
 
 public enum EStaffModifiers {
     NONE(0, Component.translatable("modifier.staff.none"), Items.BARRIER),
     COLD_AFFINITY(1, Component.translatable("modifier.staff.cold_affinity"), Items.BLUE_ICE),
-    HEAT_AFFINITY(2, Component.translatable("modifier.staff.heat_affinity"), Items.SHROOMLIGHT);
+    HEAT_AFFINITY(2, Component.translatable("modifier.staff.heat_affinity"), Items.SHROOMLIGHT),
+    GLUTTONY(3, Component.translatable("modifier.staff.gluttony"), Items.CAKE),
+    GREED(4, Component.translatable("modifier.staff.greed"), Items.EMERALD_BLOCK),
+    ENVY(5, Component.translatable("modifier.staff.envy"), Items.ENDER_EYE);
 
     private final int id;
     private final MutableComponent name;

@@ -5,34 +5,35 @@ import isensehostility.enchantable_staffs.ai.goal.TargetUnfriendlyGoal;
 import isensehostility.enchantable_staffs.config.StaffConfig;
 import isensehostility.enchantable_staffs.effect.StaffEffects;
 import isensehostility.enchantable_staffs.enchantment.StaffEnchantments;
-import isensehostility.enchantable_staffs.enums.EStaffModifiers;
+import isensehostility.enchantable_staffs.item.Scroll;
 import isensehostility.enchantable_staffs.item.Staff;
-import isensehostility.enchantable_staffs.network.ChargeUpdatePacket;
-import isensehostility.enchantable_staffs.network.ElementalEfficiencyUpdatePacket;
-import isensehostility.enchantable_staffs.network.MaxChargeUpdatePacket;
-import isensehostility.enchantable_staffs.network.StaffPacketHandler;
+import isensehostility.enchantable_staffs.network.*;
+import isensehostility.enchantable_staffs.util.EnchantmentUtils;
+import isensehostility.enchantable_staffs.util.ModifierUtils;
+import isensehostility.enchantable_staffs.util.NBTUtils;
+import isensehostility.enchantable_staffs.util.StaffUtils;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.*;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.DragonFireball;
-import net.minecraft.world.entity.projectile.Fireball;
-import net.minecraft.world.entity.projectile.LargeFireball;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.Explosion;
+import net.minecraftforge.event.AnvilUpdateEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.PacketDistributor;
@@ -40,7 +41,7 @@ import net.minecraftforge.network.PacketDistributor;
 import java.util.HashMap;
 import java.util.Map;
 
-import static isensehostility.enchantable_staffs.StaffUtils.*;
+import static isensehostility.enchantable_staffs.util.NBTUtils.*;
 
 @Mod.EventBusSubscriber(modid = EnchantableStaffs.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class CommonEvents {
@@ -49,7 +50,7 @@ public class CommonEvents {
     public static void onJoin(EntityJoinLevelEvent event) {
         Entity entity = event.getEntity();
 
-        if (entity instanceof Player player && !hasChargeData(player)) {
+        if (entity instanceof Player player && !NBTUtils.hasChargeData(player)) {
             generateChargeData(player);
             setMaxCharge(player, StaffConfig.chargeMaxStarting.get());
         }
@@ -64,12 +65,9 @@ public class CommonEvents {
     public static void onLeave(EntityLeaveLevelEvent event) {
         if (event.getEntity() instanceof DragonFireball dragonFireball) {
             if (getFromStaff(dragonFireball)) {
-                long[] direction = getDirection(dragonFireball);
                 int enchantmentLevel = getEnchantmentLevel(dragonFireball, StaffEnchantments.DRACONIC_FIREBALL.get());
 
-                Fireball fireball = new LargeFireball(event.getLevel(), (LivingEntity) dragonFireball.getOwner(), direction[0] / 100000000D, direction[1] / 100000000D, direction[2] / 100000000D, enchantmentLevel);
-                fireball.setPos(dragonFireball.getX(), dragonFireball.getY(), dragonFireball.getZ());
-                event.getLevel().addFreshEntity(fireball);
+                event.getLevel().explode(dragonFireball.getOwner(), dragonFireball.getX(), dragonFireball.getY(), dragonFireball.getZ(), enchantmentLevel, true, Explosion.BlockInteraction.DESTROY);
             }
         }
     }
@@ -79,15 +77,19 @@ public class CommonEvents {
         if (event.phase == TickEvent.Phase.START && event.side.isServer()) {
             Player player = event.player;
 
+            if (getCharge(player) > getMaxCharge(player)) {
+                setCharge(player, getMaxCharge(player));
+            }
+
             addCharge(player);
 
             ItemStack mainHand = player.getItemInHand(InteractionHand.MAIN_HAND);
             ItemStack offHand = player.getItemInHand(InteractionHand.OFF_HAND);
 
-            runModifierLogic(mainHand, player);
-            runModifierLogic(offHand, player);
+            ModifierUtils.passiveChargeModifierLogic(mainHand, player);
+            ModifierUtils.passiveChargeModifierLogic(offHand, player);
 
-            if (isHoldingStaff(player)) {
+            if (StaffUtils.isHoldingStaff(player)) {
                 StaffPacketHandler.INSTANCE.send(
                         PacketDistributor.TRACKING_CHUNK
                                 .with(() ->
@@ -171,7 +173,7 @@ public class CommonEvents {
             int chance = player.getRandom().nextInt(6) + 1;
 
             if (chance <= enchantmentLevel) {
-                invokeCriticalVisuals(player);
+                EnchantmentUtils.invokeCriticalEffects(player);
                 event.setAmount(event.getAmount() * 1.5F + (enchantmentLevel * 1.2F));
             }
         }
@@ -180,6 +182,10 @@ public class CommonEvents {
             int enchantmentLevel = EnchantmentHelper.getItemEnchantmentLevel(StaffEnchantments.MAGICAL_STRENGTHENING_WEAPON.get(), player.getItemInHand(InteractionHand.MAIN_HAND));
 
             event.setAmount(event.getAmount() + 1.0F + (enchantmentLevel * 1.5F));
+        }
+
+        if (source instanceof LivingEntity attacker) {
+            ModifierUtils.envyLogic(attacker.getMainHandItem(), attacker, event.getEntity());
         }
     }
 
@@ -229,6 +235,34 @@ public class CommonEvents {
                         new MaxChargeUpdatePacket(maxChargeDefault)
                 );
             }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
+        ModifierUtils.activeChargeModifierLogic(event.getItemStack(), event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void onLeftClickEmpty(PlayerInteractEvent.LeftClickEmpty event) {
+        StaffPacketHandler.INSTANCE.sendToServer(new ChargeAddPacket(event.getEntity().getUUID(), event.getItemStack()));
+    }
+
+    @SubscribeEvent
+    public static void onAnvilUpdate(AnvilUpdateEvent event) {
+        ItemStack staff = event.getLeft();
+        ItemStack scroll = event.getRight();
+        Map<Enchantment, Integer> enchantments = scroll.getAllEnchantments();
+
+        if (staff.getItem() instanceof Staff && scroll.getItem() instanceof Scroll && !enchantments.isEmpty() && staff.getAllEnchantments().isEmpty()) {
+            ItemStack output = staff.copy();
+
+            for (Enchantment enchantment : enchantments.keySet()){
+                output.enchant(enchantment, enchantments.get(enchantment));
+            }
+
+            event.setCost(10);
+            event.setOutput(output);
         }
     }
 }

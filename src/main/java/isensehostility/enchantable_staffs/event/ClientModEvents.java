@@ -3,8 +3,6 @@ package isensehostility.enchantable_staffs.event;
 import isensehostility.enchantable_staffs.EnchantableStaffs;
 import isensehostility.enchantable_staffs.item.Staff;
 import isensehostility.enchantable_staffs.item.StaffItems;
-import net.minecraft.client.renderer.block.model.ItemOverride;
-import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
@@ -62,6 +60,14 @@ public class ClientModEvents {
                     new ResourceLocation(EnchantableStaffs.MODID, "modifier"), (stack, level, entity, number) -> {
                         if (Staff.hasModifier(stack)) {
                             return Staff.getModifier(stack).getId();
+                        } else {
+                            return 0;
+                        }
+                    });
+            ItemProperties.register(StaffItems.SCROLL.get(),
+                    new ResourceLocation(EnchantableStaffs.MODID, "scroll_enchanted"), (stack, level, entity, number) -> {
+                        if (!stack.getAllEnchantments().isEmpty()) {
+                            return 1;
                         } else {
                             return 0;
                         }

@@ -3,7 +3,10 @@ package isensehostility.enchantable_staffs.enchantment;
 import isensehostility.enchantable_staffs.config.StaffConfig;
 import isensehostility.enchantable_staffs.enchantment.category.StaffCategory;
 import isensehostility.enchantable_staffs.enums.EElement;
+import isensehostility.enchantable_staffs.item.IStaffEnchantmentHolder;
 import isensehostility.enchantable_staffs.item.Staff;
+import isensehostility.enchantable_staffs.util.EnchantmentUtils;
+import isensehostility.enchantable_staffs.util.StaffUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
@@ -21,9 +24,6 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
-
-import static isensehostility.enchantable_staffs.StaffUtils.getEntitiesInBreathLine;
-import static isensehostility.enchantable_staffs.StaffUtils.invokeStaffCosts;
 
 public class FreezeBreath extends Enchantment implements IStaffEnchantment {
     public FreezeBreath() {
@@ -47,11 +47,11 @@ public class FreezeBreath extends Enchantment implements IStaffEnchantment {
 
     @Override
     public InteractionResultHolder<ItemStack> onUse(ItemStack stack, Level level, Player player) {
-        if (invokeStaffCosts(player, stack, getChargeCost(), level)) {
+        if (StaffUtils.invokeStaffCosts(player, stack, getChargeCost(), level)) {
             return new InteractionResultHolder<>(InteractionResult.PASS, stack);
         }
 
-        List<LivingEntity> entities = getEntitiesInBreathLine(level, player, 8, ParticleTypes.END_ROD);
+        List<LivingEntity> entities = EnchantmentUtils.summonBreath(player, 8, 1.5D, ParticleTypes.END_ROD);
 
         for (LivingEntity entity : entities) {
             if (entity != player) {
@@ -93,7 +93,7 @@ public class FreezeBreath extends Enchantment implements IStaffEnchantment {
 
     @Override
     public boolean canEnchant(ItemStack stack) {
-        return stack.getItem() instanceof Staff && doesExist();
+        return stack.getItem() instanceof IStaffEnchantmentHolder && doesExist();
     }
 
     @Override
