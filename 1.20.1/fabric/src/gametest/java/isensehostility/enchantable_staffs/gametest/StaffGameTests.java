@@ -153,6 +153,42 @@ public class StaffGameTests implements FabricGameTest {
         helper.succeed();
     }
 
+    /** Issue #13: walls to the north and west of the target block used to cost charge without teleporting. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void teleportNextToNorthAndWestWalls(GameTestHelper helper) {
+        floor(helper);
+        cornerWalls(helper);
+        ServerPlayer player = teleportCaster(helper, staff(SpellType.TELEPORT));
+        int before = ChargeManager.getCharge(player);
+        int cost = ChargeManager.getSpellCost(player, SpellType.TELEPORT);
+
+        InteractionResult result = player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND).getResult();
+        check(result == InteractionResult.CONSUME, "teleport next to walls should succeed, got " + result);
+        Vec3 expected = helper.absoluteVec(new Vec3(4.5, 1.0, 4.5));
+        check(player.position().distanceTo(expected) < 0.01, "player should stand in the middle of the target block: expected " + expected + ", got " + player.position());
+        check(helper.getLevel().noCollision(player), "player was put inside a wall");
+        check(ChargeManager.getCharge(player) == before - cost, "teleport should cost its charge once");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void teleportWithNoRoomKeepsCharge(GameTestHelper helper) {
+        floor(helper);
+        cornerWalls(helper);
+        helper.setBlock(4, 2, 4, Blocks.STONE); // one block of headroom: nowhere to stand
+        ServerPlayer player = teleportCaster(helper, staff(SpellType.TELEPORT));
+        Vec3 start = player.position();
+        int before = ChargeManager.getCharge(player);
+
+        InteractionResult result = player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND).getResult();
+        check(result == InteractionResult.FAIL, "teleport with no room should fail, got " + result);
+        check(player.position().distanceTo(start) < 0.01, "player should not move");
+        check(ChargeManager.getCharge(player) == before, "a failed teleport must not cost charge");
+        discard(player);
+        helper.succeed();
+    }
+
     // ------------------------------------------------------------------ casting rules
 
     @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
@@ -387,6 +423,26 @@ public class StaffGameTests implements FabricGameTest {
 
     private static boolean cast(GameTestHelper helper, ServerPlayer player, ItemStack staff, SpellType type) {
         return type.getSpell().cast(new SpellContext(helper.getLevel(), player, staff, InteractionHand.MAIN_HAND, type.getMaxLevel()));
+    }
+
+    /** Two-block-high walls to the north and west of block (4, 1, 4). */
+    private static void cornerWalls(GameTestHelper helper) {
+        for (int y = 1; y <= 2; y++) {
+            helper.setBlock(3, y, 3, Blocks.STONE);
+            helper.setBlock(4, y, 3, Blocks.STONE);
+            helper.setBlock(3, y, 4, Blocks.STONE);
+        }
+    }
+
+    /** A caster three blocks east of (4, 1, 4), looking west and down at the floor under it. */
+    private static ServerPlayer teleportCaster(GameTestHelper helper, ItemStack staff) {
+        ServerPlayer player = player(helper, 0.0F);
+        Vec3 pos = helper.absoluteVec(new Vec3(7.5, 1.0, 4.5));
+        float pitch = (float) Math.toDegrees(Math.atan2(player.getEyeHeight(), 3.0));
+        player.moveTo(pos.x, pos.y, pos.z, 90.0F, pitch);
+        player.setYHeadRot(90.0F);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        return player;
     }
 
     private static AABB around(LivingEntity entity, double radius) {
