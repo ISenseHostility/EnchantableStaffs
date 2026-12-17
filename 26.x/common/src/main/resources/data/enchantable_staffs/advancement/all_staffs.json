@@ -1,0 +1,103 @@
+{
+  "parent": "enchantable_staffs:all_normal_staffs",
+  "display": {
+    "icon": {
+      "id": "enchantable_staffs:netherite_staff"
+    },
+    "title": {
+      "translate": "advancements.enchantable_staffs.all_staffs.title"
+    },
+    "description": {
+      "translate": "advancements.enchantable_staffs.all_staffs.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "iron_staff": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "enchantable_staffs:iron_staff"
+          }
+        ]
+      }
+    },
+    "reinforced_iron_staff": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "enchantable_staffs:reinforced_iron_staff"
+          }
+        ]
+      }
+    },
+    "gold_staff": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "enchantable_staffs:gold_staff"
+          }
+        ]
+      }
+    },
+    "reinforced_gold_staff": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "enchantable_staffs:reinforced_gold_staff"
+          }
+        ]
+      }
+    },
+    "netherite_staff": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "enchantable_staffs:netherite_staff"
+          }
+        ]
+      }
+    },
+    "plated_netherite_staff": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "enchantable_staffs:plated_netherite_staff"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "iron_staff"
+    ],
+    [
+      "reinforced_iron_staff"
+    ],
+    [
+      "gold_staff"
+    ],
+    [
+      "reinforced_gold_staff"
+    ],
+    [
+      "netherite_staff"
+    ],
+    [
+      "plated_netherite_staff"
+    ]
+  ],
+  "rewards": {
+    "experience": 100
+  }
+}

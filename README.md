@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/images/banner.png" alt="Enchantable Staffs"></p>
 
 <p align="center">
-  <img src="docs/images/badges/minecraft.png" alt="Minecraft 1.20.1 and 1.21.1" height="45"> <img src="docs/images/badges/side.png" alt="Client and server" height="45"><br>
+  <img src="docs/images/badges/minecraft.png" alt="Minecraft 1.20.1, 1.21.1 and 26.1 to 26.4" height="45"> <img src="docs/images/badges/side.png" alt="Client and server" height="45"><br>
   <img src="docs/images/badges/loaders.png" alt="Fabric, Forge, NeoForge" height="45"> <img src="docs/images/badges/license.png" alt="GPL-3.0" height="45"><br>
 </p>
 
@@ -127,7 +127,7 @@ Redstone makes them last longer and glowstone makes them stronger, like vanilla 
 
 <p align="center"><img src="docs/images/headers/config.png" alt="Config" width="860"></p>
 
-The config lives in `config/enchantable_staffs-common.toml`. The server's values are sent to every player who joins, so tooltips and the HUD always match the server.
+The config lives in `config/enchantable_staffs-common.toml` (`config/enchantable_staffs-local.toml` on NeoForge for 26.3 and later). The server's values are sent to every player who joins, so tooltips and the HUD always match the server.
 
 <img src="docs/images/icons/gear.png" width="32" height="32" align="top" alt=""> Maximum charge, charge regeneration and the staff cooldown  
 <img src="docs/images/icons/gear.png" width="32" height="32" align="top" alt=""> The charge cost of every spell  
@@ -139,6 +139,7 @@ The config lives in `config/enchantable_staffs-common.toml`. The server's values
 
 | Minecraft | Loaders | Requires |
 |---|---|---|
+| **26.1 to 26.4** | Fabric, NeoForge (and Forge on 26.1.1 and 26.1.2) | Balm for the same version (and Fabric API on Fabric) |
 | **1.21.1** | Fabric, NeoForge, Forge | Balm 21.0.63+ (and Fabric API on Fabric) |
 | **1.20.1** | Fabric, Forge | Balm 7.3+ (and Fabric API on Fabric) |
 
@@ -153,11 +154,11 @@ Install it on both the client and the server.
 
 ### Building from source
 
-Each Minecraft version is its own Gradle project (Java 21 for 1.21.1, Java 17 for 1.20.1):
+Each Minecraft version is its own Gradle project (Java 25 for 26.x, Java 21 for 1.21.1, Java 17 for 1.20.1). The `26.x` project builds every 26.x version from one source tree; choose one with `-Pmc`:
 
 ```bash
-cd 1.21.1
-./gradlew build
+cd 26.x
+./gradlew build -Pmc=26.4
 ```
 
 Jars end up in `<loader>/build/libs`. `./gradlew :fabric:runGametest` runs the game tests. The `1.19.2` folder holds the old 2.x Forge version for reference; it is not maintained.

@@ -1,0 +1,33 @@
+// The common project only compiles against vanilla Minecraft + Balm's common API.
+// Its sources and resources are compiled into each loader jar.
+apply plugin: 'net.fabricmc.fabric-loom'
+
+base {
+    archivesName = "${mod_id}-common-${minecraft_version}"
+}
+
+loom {
+    // Common code must never reference loader classes; no run configs either.
+    runs.configureEach { ideConfigGenerated = false }
+    // CreativeModeTab.Output is protected in vanilla (compile-time only; it is public in bytecode).
+    accessWidenerPath = file('src/main/resources/enchantable_staffs.accesswidener')
+}
+
+// Code and data that differ between Minecraft versions live in extra folders under src/,
+// picked per version by source_dirs in versions/<mc>.properties (e.g. mc26.4,brewing_recipes).
+// Each folder holds java/ and/or resources/, and the loaders pick them up with the main source set.
+sourceSets.main {
+    source_dirs.split(',').collect { it.trim() }.findAll { it }.each { dir ->
+        java.srcDir("src/${dir}/java")
+        resources.srcDir("src/${dir}/resources")
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+
+    // Only for the Mixin + MixinExtras annotations; nothing else from the loader is used.
+    compileOnly "net.fabricmc:fabric-loader:${fabric_loader_version}"
+
+    compileOnly("net.blay09.mods:balm-common:${balm_version}") { transitive = false }
+}

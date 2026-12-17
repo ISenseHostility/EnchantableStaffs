@@ -18,34 +18,42 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        minecraft: ['1.20.1', '1.21.1']
+        # project: the Gradle project folder. The 26.x project builds every 26.x version from one
+        # source tree, picked with -Pmc. Forge's toolchain for 1.20.1 needs Java 17; 1.21.1 builds
+        # with Java 21 and 26.x with Java 25 (the last Java listed is the one running Gradle).
+        include:
+          - { minecraft: '1.20.1', project: '1.20.1', java: "17\n21", args: '-Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64' }
+          - { minecraft: '1.21.1', project: '1.21.1', java: "17\n21", args: '-Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64' }
+          - { minecraft: '26.1', project: '26.x', java: '25', args: '-Pmc=26.1' }
+          - { minecraft: '26.1.1', project: '26.x', java: '25', args: '-Pmc=26.1.1' }
+          - { minecraft: '26.1.2', project: '26.x', java: '25', args: '-Pmc=26.1.2' }
+          - { minecraft: '26.2', project: '26.x', java: '25', args: '-Pmc=26.2' }
+          - { minecraft: '26.3', project: '26.x', java: '25', args: '-Pmc=26.3' }
+          - { minecraft: '26.4', project: '26.x', java: '25', args: '-Pmc=26.4' }
     defaults:
       run:
-        working-directory: ${{ matrix.minecraft }}
+        working-directory: ${{ matrix.project }}
     steps:
       - uses: actions/checkout@v4
 
-      # Forge's toolchain for 1.20.1 needs Java 17; 1.21.1 builds with Java 21 (also the one running Gradle).
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: |
-            17
-            21
+          java-version: ${{ matrix.java }}
 
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Build
-        run: ./gradlew build --stacktrace -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
+        run: ./gradlew build --stacktrace ${{ matrix.args }}
 
       - name: Game tests (Fabric)
-        run: ./gradlew :fabric:runGametest --stacktrace -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
+        run: ./gradlew :fabric:runGametest --stacktrace ${{ matrix.args }}
 
       - uses: actions/upload-artifact@v4
         with:
           name: jars-${{ matrix.minecraft }}
           path: |
-            ${{ matrix.minecraft }}/*/build/libs/*.jar
-            !${{ matrix.minecraft }}/common/build/libs/*.jar
-            !${{ matrix.minecraft }}/*/build/libs/*-sources.jar
+            ${{ matrix.project }}/*/build/libs/*.jar
+            !${{ matrix.project }}/common/build/libs/*.jar
+            !${{ matrix.project }}/*/build/libs/*-sources.jar
           if-no-files-found: error

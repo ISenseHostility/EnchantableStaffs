@@ -1,7 +1,7 @@
 <p align="center"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/banner.png" alt="Enchantable Staffs"></p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/minecraft.png" alt="Minecraft 1.20.1 and 1.21.1" height="45"> <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/side.png" alt="Client and server" height="45"><br>
+  <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/minecraft.png" alt="Minecraft 1.20.1, 1.21.1 and 26.1 to 26.4" height="45"> <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/side.png" alt="Client and server" height="45"><br>
   <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/loaders.png" alt="Fabric, Forge, NeoForge" height="45"> <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/license.png" alt="GPL-3.0" height="45"><br>
 </p>
 
@@ -120,7 +120,7 @@ Redstone makes them last longer and glowstone makes them stronger, like vanilla 
 
 <p align="center"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/config.png" alt="Config" width="860"></p>
 
-The config lives in `config/enchantable_staffs-common.toml`. The server's values are sent to every player who joins, so tooltips and the HUD always match the server.
+The config lives in `config/enchantable_staffs-common.toml` (`config/enchantable_staffs-local.toml` on NeoForge for 26.3 and later). The server's values are sent to every player who joins, so tooltips and the HUD always match the server.
 
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" align="top" alt=""> Maximum charge, charge regeneration and the staff cooldown  
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" align="top" alt=""> The charge cost of every spell  
@@ -132,6 +132,7 @@ The config lives in `config/enchantable_staffs-common.toml`. The server's values
 
 | Minecraft | Loaders | Requires |
 |---|---|---|
+| **26.1 to 26.4** | Fabric, NeoForge (and Forge on 26.1.1 and 26.1.2) | Balm for the same version (and Fabric API on Fabric) |
 | **1.21.1** | Fabric, NeoForge, Forge | Balm 21.0.63+ (and Fabric API on Fabric) |
 | **1.20.1** | Fabric, Forge | Balm 7.3+ (and Fabric API on Fabric) |
 

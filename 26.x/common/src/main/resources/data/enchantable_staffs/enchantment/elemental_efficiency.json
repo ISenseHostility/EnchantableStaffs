@@ -1,0 +1,22 @@
+{
+  "description": {
+    "translate": "enchantment.enchantable_staffs.elemental_efficiency"
+  },
+  "supported_items": "#enchantable_staffs:spell_holders",
+  "primary_items": "#enchantable_staffs:spell_holders",
+  "exclusive_set": "#enchantable_staffs:spells",
+  "weight": 2,
+  "max_level": 2,
+  "min_cost": {
+    "base": 10,
+    "per_level_above_first": 10
+  },
+  "max_cost": {
+    "base": 60,
+    "per_level_above_first": 10
+  },
+  "anvil_cost": 4,
+  "slots": [
+    "hand"
+  ]
+}

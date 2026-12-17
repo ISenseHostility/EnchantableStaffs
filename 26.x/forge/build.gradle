@@ -1,0 +1,144 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '7.0.42'
+}
+
+base {
+    archivesName = "${mod_id}-forge-${minecraft_version}"
+}
+
+def common = project(':common')
+def e2eRun = project.hasProperty('e2e')
+def runDirs = [client: e2eRun ? 'build/e2e-client' : 'run', server: e2eRun ? 'build/e2e-server' : 'run-server']
+evaluationDependsOn(':common')
+
+// The dev-run launcher asks for exactly Java 8 by default; run it on the build's Java instead.
+fgtools.configure('slimelauncher') {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(java_version as int) }
+}
+
+sourceSets {
+    // End-to-end session (./gradlew :forge:runServer -Pe2e, then :forge:runClient -Pe2e). Never part of the mod jar.
+    e2e {
+        java.srcDir common.file('src/e2e/java')
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+
+    runs {
+        configureEach {
+            workingDir = layout.projectDirectory.dir(runDirs[it.name])
+            systemProperty 'forge.logging.console.level', 'info'
+            // Forge reads mixin configs from the jar manifest (see jar below); dev runs have no jar.
+            args "--mixin.config=${mod_id}.mixins.json", "--mixin.config=${mod_id}.brewing.mixins.json"
+        }
+        register('client') {
+            if (e2eRun) {
+                // ./gradlew :forge:runClient -Pe2e : joins localhost and runs the end-to-end session
+                systemProperty 'enchantable_staffs.e2e', 'true'
+                systemProperty 'enchantable_staffs.e2e.healCost', "${project.findProperty('e2eHealCost') ?: 100}"
+                args '--quickPlayMultiplayer', 'localhost:25565'
+            }
+        }
+        register('server') {
+            args '--nogui'
+            if (e2eRun) {
+                systemProperty 'enchantable_staffs.e2e', 'true'
+            }
+        }
+    }
+}
+
+configurations {
+    // Mods the dev runs load from their mods folder, like a real install (see installDevMod).
+    devMods
+}
+
+// Puts a mod in a dev run's mods folder. Jars it bundles (Balm bundles kuma-api) go next to it as
+// separate mods, and the bundle metadata is left out: Forge's dev launcher cannot load bundled jars
+// from the classpath, nor read the mixin configs of bundled jars in the mods folder.
+static void installDevMod(File jar, File modsDir) {
+    modsDir.mkdirs()
+    def zip = new java.util.zip.ZipFile(jar)
+    try {
+        new File(modsDir, jar.name).withOutputStream { file ->
+            def out = new java.util.zip.ZipOutputStream(file)
+            zip.entries().each { entry ->
+                if (entry.name.startsWith('META-INF/jarjar/')) {
+                    if (entry.name.endsWith('.jar')) {
+                        new File(modsDir, entry.name.substring(entry.name.lastIndexOf('/') + 1)).bytes = zip.getInputStream(entry).bytes
+                    }
+                    return
+                }
+                out.putNextEntry(new java.util.zip.ZipEntry(entry.name))
+                out << zip.getInputStream(entry)
+                out.closeEntry()
+            }
+            out.finish()
+        }
+    } finally {
+        zip.close()
+    }
+}
+
+runDirs.each { run, dir ->
+    tasks.matching { it.name == "run${run.capitalize()}" }.configureEach { task ->
+        def mods = configurations.devMods
+        def modsDir = layout.projectDirectory.dir("${dir}/mods").asFile
+        task.inputs.files(mods)
+        task.doFirst {
+            // Start clean: jars left by a run for another Minecraft version would load too.
+            modsDir.listFiles()?.findAll { it.name.endsWith('.jar') }?.each { it.delete() }
+            mods.files.each { installDevMod(it, modsDir) }
+        }
+    }
+}
+
+repositories {
+    maven minecraft.mavenizer
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
+    compileOnly("net.blay09.mods:balm-forge:${balm_version}") { transitive = false }
+    // @jar: the full jar, with kuma-api inside (the default variant is a "slim" jar without it).
+    devMods("net.blay09.mods:balm-forge:${balm_version}@jar")
+    if (e2eRun) {
+        runtimeOnly sourceSets.e2e.output
+    }
+}
+
+tasks.named('compileJava', JavaCompile) {
+    source(common.sourceSets.main.java)
+}
+
+tasks.named('sourcesJar', Jar) {
+    from(common.sourceSets.main.allSource)
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+processResources {
+    from(common.sourceSets.main.resources) {
+        exclude "${mod_id}.accesswidener" // Fabric only; NeoForge and Forge make CreativeModeTab.Output public themselves
+    }
+    inputs.properties modProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand modProperties
+    }
+}
+
+// Put classes and resources in one directory so the dev runtime sees a single mod root.
+sourceSets.each {
+    def dir = layout.buildDirectory.dir("sourcesSets/$it.name")
+    it.output.resourcesDir = dir
+    it.java.destinationDirectory = dir
+}
+
+tasks.named('jar', Jar) {
+    manifest.attributes('MixinConfigs': "${mod_id}.mixins.json,${mod_id}.brewing.mixins.json")
+}

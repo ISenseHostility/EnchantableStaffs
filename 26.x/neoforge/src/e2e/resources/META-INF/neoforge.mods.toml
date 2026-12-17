@@ -1,0 +1,16 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "GPL-3.0-or-later"
+
+[[mods]]
+modId = "enchantable_staffs_e2e"
+version = "1.0.0"
+displayName = "Enchantable Staffs E2E"
+description = '''Test-only mod used by the end-to-end session. Never shipped.'''
+
+[[dependencies.enchantable_staffs_e2e]]
+modId = "enchantable_staffs"
+type = "required"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"

@@ -759,7 +759,7 @@ HEADERS = {
 }
 
 PILLS = {
-    "minecraft": ("MINECRAFT", "1.20.1 · 1.21.1", GREEN),
+    "minecraft": ("MINECRAFT", "1.20.1 · 1.21.1 · 26.1-26.4", GREEN),
     "loaders": ("LOADERS", "FABRIC · FORGE · NEOFORGE", GOLD),
     "license": ("LICENSE", "GPL-3.0", (178, 140, 255, 255)),
     "side": ("SIDE", "CLIENT + SERVER", CYAN),

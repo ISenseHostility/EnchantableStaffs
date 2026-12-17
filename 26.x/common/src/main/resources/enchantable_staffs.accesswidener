@@ -1,0 +1,3 @@
+accessWidener v2 official
+# Creative tab contents are built in common code; NeoForge and Forge already make this public.
+accessible class net/minecraft/world/item/CreativeModeTab$Output
