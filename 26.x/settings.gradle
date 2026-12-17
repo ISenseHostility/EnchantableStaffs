@@ -1,0 +1,32 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        maven { name = 'NeoForged'; url = 'https://maven.neoforged.net/releases/' }
+        maven { name = 'MinecraftForge'; url = 'https://maven.minecraftforge.net/' }
+    }
+}
+
+// One source tree, built once per Minecraft version: ./gradlew build -Pmc=26.1.2
+// Each version's dependency versions live in versions/<mc>.properties.
+def mc = providers.gradleProperty('mc').getOrElse('26.4')
+def versionFile = file("versions/${mc}.properties")
+if (!versionFile.exists()) {
+    throw new GradleException("Unknown Minecraft version '${mc}': there is no ${versionFile.path}")
+}
+def versionProperties = new Properties()
+versionFile.withInputStream { versionProperties.load(it) }
+
+gradle.beforeProject { project ->
+    versionProperties.each { key, value -> project.ext.set(key as String, value) }
+}
+
+rootProject.name = "enchantable_staffs-${mc}"
+
+include 'common'
+include 'fabric'
+include 'neoforge'
+// Balm has no Forge build for some versions (26.2).
+if (versionProperties.getProperty('forge_version')) {
+    include 'forge'
+}

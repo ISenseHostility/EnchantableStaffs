@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "Y#Y",
+    "#X#",
+    "Y#Y"
+  ],
+  "key": {
+    "#": "minecraft:gold_ingot",
+    "X": "enchantable_staffs:netherite_staff",
+    "Y": "minecraft:gold_nugget"
+  },
+  "result": {
+    "id": "enchantable_staffs:plated_netherite_staff"
+  }
+}

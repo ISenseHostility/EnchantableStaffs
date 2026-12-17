@@ -1,0 +1,5 @@
+{
+  "type": "enchantable_staffs:modify_staff",
+  "base": "#enchantable_staffs:staffs",
+  "addition": "#enchantable_staffs:modifier_materials"
+}

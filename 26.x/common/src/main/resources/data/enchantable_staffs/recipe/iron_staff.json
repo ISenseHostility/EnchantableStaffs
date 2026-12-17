@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " xy",
+    " xx",
+    "x  "
+  ],
+  "key": {
+    "x": "minecraft:iron_ingot",
+    "y": "minecraft:redstone"
+  },
+  "result": {
+    "id": "enchantable_staffs:iron_staff"
+  }
+}

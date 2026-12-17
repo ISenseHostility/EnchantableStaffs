@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smithing_transform",
+  "base": "enchantable_staffs:gold_staff",
+  "addition": "minecraft:netherite_ingot",
+  "result": {
+    "id": "enchantable_staffs:netherite_staff"
+  }
+}

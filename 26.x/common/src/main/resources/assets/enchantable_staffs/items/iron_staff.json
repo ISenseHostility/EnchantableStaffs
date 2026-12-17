@@ -1,0 +1,48 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:component",
+    "component": "enchantable_staffs:staff_modifier",
+    "cases": [
+      {
+        "when": "cold_affinity",
+        "model": {
+          "type": "minecraft:model",
+          "model": "enchantable_staffs:item/iron_staff_cold"
+        }
+      },
+      {
+        "when": "heat_affinity",
+        "model": {
+          "type": "minecraft:model",
+          "model": "enchantable_staffs:item/iron_staff_heat"
+        }
+      },
+      {
+        "when": "gluttony",
+        "model": {
+          "type": "minecraft:model",
+          "model": "enchantable_staffs:item/iron_staff_gluttony"
+        }
+      },
+      {
+        "when": "greed",
+        "model": {
+          "type": "minecraft:model",
+          "model": "enchantable_staffs:item/iron_staff_greed"
+        }
+      },
+      {
+        "when": "envy",
+        "model": {
+          "type": "minecraft:model",
+          "model": "enchantable_staffs:item/iron_staff_envy"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "enchantable_staffs:item/iron_staff"
+    }
+  }
+}

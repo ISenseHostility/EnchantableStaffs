@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "enchantable_staffs_gametest",
+  "version": "1.0.0",
+  "name": "Enchantable Staffs Game Tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "isensehostility.enchantable_staffs.gametest.StaffGameTests"
+    ],
+    "main": [
+      "isensehostility.enchantable_staffs.gametest.FabricE2E"
+    ],
+    "client": [
+      "isensehostility.enchantable_staffs.gametest.FabricE2E"
+    ]
+  },
+  "depends": {
+    "enchantable_staffs": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}

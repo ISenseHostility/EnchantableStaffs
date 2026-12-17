@@ -2,6 +2,17 @@
 
 The publish workflow uses the section whose heading matches `mod_version` as the release notes.
 
+## 3.1.0
+
+Adds **Minecraft 26.1, 26.1.1, 26.1.2, 26.2, 26.3 and 26.4**. The 1.20.1 and 1.21.1 versions are unchanged and stay on 3.0.0.
+
+### New
+- Runs on Fabric and NeoForge for every 26.x version, and on Forge for 26.1.1 and 26.1.2. There is no Forge version for 26.1, 26.3 or 26.4, because Balm for Forge crashes at startup there, nor for 26.2, which Balm does not support on Forge. Requires Balm for the same Minecraft version (and Fabric API on Fabric) and Java 25.
+- Magical Strengthening also works on spears and the mace. The weapons it accepts are in the `enchantable_staffs:strengthenable_weapons` item tag, so datapacks can change them.
+- The staff and scroll models use item model definitions (`assets/enchantable_staffs/items`), so resource packs can retexture each modifier's staff.
+- On 26.3 and 26.4 the charge potions are brewing recipes (`data/enchantable_staffs/recipe/brewing`), so datapacks can change them.
+- On NeoForge for 26.3 and later the config file is `config/enchantable_staffs-local.toml`, following NeoForge's new config types.
+
 ## 3.0.0
 
 A rewrite for **Minecraft 1.20.1 and 1.21.1** on **Fabric, Forge and NeoForge**, built on Balm.

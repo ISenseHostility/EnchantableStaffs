@@ -112,11 +112,12 @@ CONFIG_POINTS = [
 
 # Two rows that fit side by side in an ~880px column.
 PILL_ROWS = [
-    [("minecraft", "Minecraft 1.20.1 and 1.21.1"), ("side", "Client and server")],
+    [("minecraft", "Minecraft 1.20.1, 1.21.1 and 26.1 to 26.4"), ("side", "Client and server")],
     [("loaders", "Fabric, Forge, NeoForge"), ("license", "GPL-3.0")],
 ]
 
 VERSIONS = [
+    ("26.1 to 26.4", "Fabric, NeoForge (and Forge on 26.1.1 and 26.1.2)", "Balm for the same version (and Fabric API on Fabric)"),
     ("1.21.1", "Fabric, NeoForge, Forge", "Balm 21.0.63+ (and Fabric API on Fabric)"),
     ("1.20.1", "Fabric, Forge", "Balm 7.3+ (and Fabric API on Fabric)"),
 ]
@@ -234,8 +235,9 @@ def markdown(img, platform):
     a("\nRedstone makes them last longer and glowstone makes them stronger, like vanilla potions.\n")
 
     header("config", "Config")
-    a("The config lives in `config/enchantable_staffs-common.toml`. The server's values are sent to every player "
-      "who joins, so tooltips and the HUD always match the server.\n")
+    a("The config lives in `config/enchantable_staffs-common.toml` (`config/enchantable_staffs-local.toml` on "
+      "NeoForge for 26.3 and later). The server's values are sent to every player who joins, so tooltips and the "
+      "HUD always match the server.\n")
     bullets([("gear", t) for t in CONFIG_POINTS])
 
     header("compatibility", "Compatibility")
@@ -250,8 +252,9 @@ def markdown(img, platform):
         a(f'<p align="center">\n  <a href="{MODRINTH}"><img src="{img}/badges/modrinth.png" alt="Download on Modrinth" height="84"></a>\n'
           f'  <a href="{CURSEFORGE}"><img src="{img}/badges/curseforge.png" alt="Download on CurseForge" height="84"></a>\n</p>\n')
         a("### Building from source\n")
-        a("Each Minecraft version is its own Gradle project (Java 21 for 1.21.1, Java 17 for 1.20.1):\n")
-        a("```bash\ncd 1.21.1\n./gradlew build\n```\n")
+        a("Each Minecraft version is its own Gradle project (Java 25 for 26.x, Java 21 for 1.21.1, Java 17 for 1.20.1). "
+          "The `26.x` project builds every 26.x version from one source tree; choose one with `-Pmc`:\n")
+        a("```bash\ncd 26.x\n./gradlew build -Pmc=26.4\n```\n")
         a("Jars end up in `<loader>/build/libs`. `./gradlew :fabric:runGametest` runs the game tests. "
           "The `1.19.2` folder holds the old 2.x Forge version for reference; it is not maintained.\n")
     a("---\n")
@@ -326,8 +329,9 @@ def curseforge(img):
     a("<p>Redstone makes them last longer and glowstone makes them stronger, like vanilla potions.</p>")
 
     header("config", "Config")
-    a("<p>The config lives in <code>config/enchantable_staffs-common.toml</code>. The server's values are sent to "
-      "every player who joins, so tooltips and the HUD always match the server.</p>")
+    a("<p>The config lives in <code>config/enchantable_staffs-common.toml</code> "
+      "(<code>config/enchantable_staffs-local.toml</code> on NeoForge for 26.3 and later). The server's values are "
+      "sent to every player who joins, so tooltips and the HUD always match the server.</p>")
     bullets([("gear", e(t)) for t in CONFIG_POINTS])
 
     header("compatibility", "Compatibility")
