@@ -10,9 +10,13 @@
     "EnchantmentMixin",
     "EnchantRandomlyFunctionMixin",
     "ItemStackMixin",
+    "LargeFireballMixin",
+    "LightningBoltMixin",
     "LivingEntityMixin",
     "MobAccessor",
-    "ServerPlayerMixin"
+    "PlayerMixin",
+    "ServerPlayerMixin",
+    "WitherSkullMixin"
   ],
   "client": [
     "client.MinecraftMixin"

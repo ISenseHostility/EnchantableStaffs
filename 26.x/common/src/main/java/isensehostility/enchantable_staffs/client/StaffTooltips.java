@@ -14,6 +14,7 @@ import java.util.function.Consumer;
 
 /**
  * Hold Shift for elements, charge cost and modifier; hold Ctrl for the easter eggs.
+ * A spell that costs more than the player's maximum charge always says so.
  */
 final class StaffTooltips {
     private StaffTooltips() {
@@ -27,7 +28,17 @@ final class StaffTooltips {
         }
 
         Minecraft minecraft = Minecraft.getInstance();
+        Player player = minecraft.player;
+        int cost = type == null ? 0 : player != null ? ClientHooks.getSpellCost(player, type) : type.getBaseChargeCost();
+        int maxCharge = ClientHooks.getMaxCharge(); // 0 until the server has sent it
+        Component tooExpensive = type != null && maxCharge > 0 && cost > maxCharge
+                ? Component.translatable("tooltip.enchantable_staffs.max_charge_too_low", cost, maxCharge).withStyle(ChatFormatting.RED)
+                : null;
+
         if (!minecraft.hasShiftDown()) {
+            if (tooExpensive != null) {
+                tooltip.accept(tooExpensive);
+            }
             tooltip.accept(Component.translatable("tooltip.enchantable_staffs.hold_shift").withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
@@ -36,9 +47,10 @@ final class StaffTooltips {
             for (Element element : type.getElements()) {
                 tooltip.accept(element.getDisplayName().withStyle(element.getColor(), ChatFormatting.BOLD));
             }
-            Player player = minecraft.player;
-            int cost = player != null ? ClientHooks.getSpellCost(player, type) : type.getBaseChargeCost();
             tooltip.accept(Component.translatable("tooltip.enchantable_staffs.charge_cost", cost).withStyle(ChatFormatting.AQUA));
+            if (tooExpensive != null) {
+                tooltip.accept(tooExpensive);
+            }
             if (!type.isEnabled()) {
                 tooltip.accept(Component.translatable("tooltip.enchantable_staffs.disabled").withStyle(ChatFormatting.RED));
             }

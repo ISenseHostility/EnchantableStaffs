@@ -77,7 +77,7 @@ MODIFIERS = [
     ("Heat Affinity", "Shroomlight", "Regenerate charge twice as fast in hot biomes."),
     ("Gluttony", "Cake", "Left-click to feed it the food in your off-hand: 1 charge per 4 hunger points, rounded up."),
     ("Greed", "Block of Emerald", "Left-click to feed it ores and gems from your off-hand (coal 1 up to a netherite ingot 100)."),
-    ("Envy", "Eye of Ender", "Melee hits steal charge equal to the target's maximum health."),
+    ("Envy", "Eye of Ender", "Fully charged melee hits steal charge equal to the target's maximum health, once every 2 seconds per creature."),
 ]
 
 POTIONS = [

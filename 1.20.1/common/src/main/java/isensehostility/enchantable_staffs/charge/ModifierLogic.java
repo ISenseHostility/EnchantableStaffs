@@ -2,6 +2,8 @@ package isensehostility.enchantable_staffs.charge;
 
 import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.config.StaffConfig;
+import isensehostility.enchantable_staffs.entity.AttackStrengthTracker;
+import isensehostility.enchantable_staffs.entity.StaffHitTracker;
 import isensehostility.enchantable_staffs.item.StaffItem;
 import isensehostility.enchantable_staffs.spell.StaffModifier;
 import isensehostility.enchantable_staffs.util.ModUtils;
@@ -18,6 +20,11 @@ import net.minecraft.world.item.Items;
  * Charge gained from staff modifiers.
  */
 public final class ModifierLogic {
+    /** Envy only steals with (nearly) fully charged hits, like vanilla critical and sweep attacks. */
+    public static final float ENVY_MIN_ATTACK_STRENGTH = 0.9F;
+    /** Ticks before Envy can steal from the same creature again. */
+    public static final int ENVY_COOLDOWN = 40;
+
     private ModifierLogic() {
     }
 
@@ -76,12 +83,21 @@ public final class ModifierLogic {
         }
     }
 
-    /** Envy: melee hits with the staff steal charge equal to the target's max health. */
+    /**
+     * Envy: a fully charged melee hit with the staff steals charge equal to the target's max health,
+     * once every {@link #ENVY_COOLDOWN} ticks per creature.
+     */
     public static void onStaffHit(ServerPlayer attacker, LivingEntity target) {
         ItemStack staff = attacker.getMainHandItem();
-        if (staff.getItem() instanceof StaffItem && StaffModifier.get(staff) == StaffModifier.ENVY && !ChargeManager.isFull(attacker)) {
-            ChargeManager.addCharge(attacker, (int) Math.ceil(target.getMaxHealth()));
+        if (!(staff.getItem() instanceof StaffItem) || StaffModifier.get(staff) != StaffModifier.ENVY || ChargeManager.isFull(attacker)) {
+            return;
         }
+        if (((AttackStrengthTracker) attacker).enchantableStaffs$getAttackStrength() < ENVY_MIN_ATTACK_STRENGTH
+                || !((StaffHitTracker) target).enchantableStaffs$tryEnvyDrain(ENVY_COOLDOWN)) {
+            return;
+        }
+        ChargeManager.addCharge(attacker, (int) Math.ceil(target.getMaxHealth()));
+        ChargeManager.sync(attacker, true);
     }
 
     public static int greedValue(Item item) {

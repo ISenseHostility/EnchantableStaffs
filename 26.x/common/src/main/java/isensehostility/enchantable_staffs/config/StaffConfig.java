@@ -51,7 +51,7 @@ public class StaffConfig {
         @Comment("Cooldown in ticks (20 ticks = 1 second) applied to every staff after a successful cast.")
         public int cooldown = 30;
 
-        @Comment("Whether destructive spells (Explosion, Draconic Fireball, Wither Skull) can break blocks.")
+        @Comment("Whether destructive spells (Explosion, Fireball, Draconic Fireball, Wither Skull) can break blocks and start fires. They never do where the caster may not build, such as spawn protection or adventure mode.")
         public boolean spellsBreakBlocks = true;
     }
 

@@ -1,6 +1,9 @@
 package isensehostility.enchantable_staffs.gametest;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import isensehostility.enchantable_staffs.charge.ChargeManager;
+import isensehostility.enchantable_staffs.charge.ModifierLogic;
 import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.config.StaffConfig;
 import isensehostility.enchantable_staffs.entity.FriendlyMobs;
@@ -14,11 +17,13 @@ import isensehostility.enchantable_staffs.spell.MagicalStrengthening;
 import isensehostility.enchantable_staffs.spell.SpectralWings;
 import isensehostility.enchantable_staffs.spell.SpellContext;
 import isensehostility.enchantable_staffs.spell.SpellEnchantments;
+import isensehostility.enchantable_staffs.spell.SpellFeedback;
 import isensehostility.enchantable_staffs.spell.SpellType;
 import isensehostility.enchantable_staffs.spell.StaffModifier;
 import net.blay09.mods.balm.api.Balm;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.component.DataComponents;
@@ -33,20 +38,28 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.npc.VillagerTrades;
 import net.minecraft.world.entity.projectile.DragonFireball;
+import net.minecraft.world.entity.projectile.EvokerFangs;
+import net.minecraft.world.entity.projectile.LargeFireball;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.WitherSkull;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
@@ -65,6 +78,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.functions.EnchantRandomlyFunction;
@@ -72,9 +86,17 @@ import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
 
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -93,8 +115,9 @@ public class StaffGameTests implements FabricGameTest {
     public Collection<TestFunction> castEverySpell() {
         List<TestFunction> tests = new ArrayList<>();
         for (SpellType type : SpellType.values()) {
-            tests.add(new TestFunction(BATCH, "enchantable_staffs.cast_" + type.getId(), EMPTY_STRUCTURE, 100, 0, true,
-                    helper -> castSpell(helper, type)));
+            // Weather Alteration needs the open sky: no barrier roof over its test.
+            tests.add(new TestFunction(BATCH, "enchantable_staffs.cast_" + type.getId(), EMPTY_STRUCTURE, Rotation.NONE, 100, 0, true,
+                    false, 1, 1, type == SpellType.WEATHER_ALTERATION, helper -> castSpell(helper, type)));
         }
         return tests;
     }
@@ -335,6 +358,287 @@ public class StaffGameTests implements FabricGameTest {
             check(!helper.getLevel().getEntitiesOfClass(AreaEffectCloud.class, around(player, 16)).isEmpty(), "no dragon's breath cloud");
             discard(player);
         });
+    }
+
+    // ------------------------------------------------------------------ 3.2.0 fixes
+
+    /** Spell damage names the caster as its direct source too, but it is not a melee hit: no Envy, no Critical. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void spellDamageIsNotAStaffHit(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 10.0F);
+        ItemStack staff = staff(helper, SpellType.DRAGON_BREATH);
+        StaffModifier.set(staff, StaffModifier.ENVY);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        player.addEffect(new MobEffectInstance(ModEffects.CRITICAL, 600, 5)); // level 6: every melee hit crits
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, 4, 1, 6);
+        zombie.setNoAi(true);
+
+        int before = ChargeManager.getCharge(player);
+        int cost = ChargeManager.getSpellCost(player, SpellType.DRAGON_BREATH);
+        check(staff.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).getResult().consumesAction(), "dragon breath should hit the zombie");
+        check(ChargeManager.getCharge(player) == before - cost,
+                "Envy must not refund charge for spell damage: expected " + (before - cost) + ", got " + ChargeManager.getCharge(player));
+        check(zombie.getHealth() > 12.0F, "Critical must not boost spell damage, zombie has " + zombie.getHealth() + " health left");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void envyNeedsChargedHitsAndCoolsDown(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 0.0F);
+        ItemStack staff = new ItemStack(ModItems.IRON_STAFF.asItem());
+        StaffModifier.set(staff, StaffModifier.ENVY);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        ChargeManager.setCharge(player, 0);
+        Zombie first = helper.spawn(EntityType.ZOMBIE, 4, 1, 6);
+        Zombie second = helper.spawn(EntityType.ZOMBIE, 3, 1, 6);
+        Zombie third = helper.spawn(EntityType.ZOMBIE, 5, 1, 6);
+        for (Zombie zombie : List.of(first, second, third)) {
+            zombie.setNoAi(true);
+        }
+        int steal = (int) Math.ceil(first.getMaxHealth());
+
+        setAttackStrength(player, true);
+        player.attack(first);
+        check(ChargeManager.getCharge(player) == steal, "a charged hit should steal " + steal + ", got " + ChargeManager.getCharge(player));
+
+        setAttackStrength(player, true);
+        resetHurtCooldown(first); // so the hit lands and only Envy's own cooldown can stop it
+        player.attack(first);
+        check(ChargeManager.getCharge(player) == steal, "the same creature can't be drained again for " + ModifierLogic.ENVY_COOLDOWN + " ticks");
+
+        setAttackStrength(player, false);
+        player.attack(second);
+        check(ChargeManager.getCharge(player) == steal, "a weak hit must not steal charge");
+
+        setAttackStrength(player, true);
+        player.attack(third);
+        check(ChargeManager.getCharge(player) == 2 * steal, "a charged hit on another creature should steal again");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void explosionRespectsBuildRights(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 60.0F);
+        player.getAbilities().mayBuild = false; // adventure mode, spawn protection or a claim
+        ItemStack staff = staff(helper, SpellType.EXPLOSION);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        check(cast(helper, player, staff, SpellType.EXPLOSION), "the explosion should still go off");
+        check(countBlocks(helper, Blocks.GRASS_BLOCK) == 64, "an explosion cast where the caster may not build broke blocks");
+        discard(player);
+        helper.succeed();
+    }
+
+    /** Runs alone (own batch): switches spellsBreakBlocks off for a moment. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH + "_break_blocks")
+    public void spellsBreakBlocksCoversEveryExplosiveSpell(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 89.0F);
+        setSpellsBreakBlocks(false);
+        try {
+            castAndLand(helper, player, SpellType.FIREBALL, LargeFireball.class);
+            player.setShiftKeyDown(true); // the dangerous blue skull
+            castAndLand(helper, player, SpellType.WITHER_SKULL, WitherSkull.class);
+            player.setShiftKeyDown(false);
+            castAndLand(helper, player, SpellType.DRACONIC_FIREBALL, DragonFireball.class);
+            check(cast(helper, player, staff(helper, SpellType.EXPLOSION), SpellType.EXPLOSION), "explosion failed");
+            check(countBlocks(helper, Blocks.GRASS_BLOCK) == 64, "a spell broke blocks with spellsBreakBlocks off");
+            check(!anyBlock(helper, Blocks.FIRE), "a spell started a fire with spellsBreakBlocks off");
+        } finally {
+            setSpellsBreakBlocks(true);
+        }
+        // Switched on, a staff fireball breaks blocks whatever the mobGriefing game rule says.
+        castAndLand(helper, player, SpellType.FIREBALL, LargeFireball.class);
+        check(countBlocks(helper, Blocks.GRASS_BLOCK) < 64, "a fireball should break blocks with spellsBreakBlocks on");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, skyAccess = true)
+    public void weatherAlterationNeedsOpenSky(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 0.0F);
+        ItemStack staff = staff(helper, SpellType.WEATHER_ALTERATION);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        helper.setBlock(4, 4, 4, Blocks.STONE);
+        int before = ChargeManager.getCharge(player);
+        InteractionResult indoors = staff.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).getResult();
+        check(indoors == InteractionResult.FAIL, "weather alteration under a roof should fail, got " + indoors);
+        check(ChargeManager.getCharge(player) == before, "a failed weather alteration must not cost charge");
+
+        helper.setBlock(4, 4, 4, Blocks.AIR);
+        check(staff.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).getResult().consumesAction(), "weather alteration under the open sky should work");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void summonsFailOnPeaceful(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 60.0F);
+        Difficulty difficulty = helper.getLevel().getDifficulty();
+        helper.getLevel().getServer().setDifficulty(Difficulty.PEACEFUL, true);
+        try {
+            check(!cast(helper, player, staff(helper, SpellType.NECROMANCY), SpellType.NECROMANCY), "necromancy should fail on Peaceful");
+            check(!cast(helper, player, staff(helper, SpellType.SUMMON_VEX), SpellType.SUMMON_VEX), "summon vex should fail on Peaceful");
+            check(helper.getLevel().getEntitiesOfClass(Mob.class, around(player, 8), FriendlyMobs::isFriendly).isEmpty(), "a summon appeared on Peaceful");
+        } finally {
+            helper.getLevel().getServer().setDifficulty(difficulty, true);
+        }
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void harmfulSpellsSpareAlliesPetsAndSummons(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer caster = player(helper, 10.0F);
+        ServerPlayer teammate = helper.makeMockServerPlayerInLevel();
+        Vec3 teammatePos = helper.absoluteVec(new Vec3(4.5, 1.0, 6.5));
+        teammate.moveTo(teammatePos.x, teammatePos.y, teammatePos.z, 0.0F, 0.0F);
+        teammate.getAbilities().invulnerable = false;
+        Scoreboard scoreboard = helper.getLevel().getScoreboard();
+        PlayerTeam team = scoreboard.addPlayerTeam("enchantable_staffs_test");
+        team.setAllowFriendlyFire(false);
+        scoreboard.addPlayerToTeam(caster.getScoreboardName(), team);
+        scoreboard.addPlayerToTeam(teammate.getScoreboardName(), team);
+
+        TamableAnimal wolf = helper.spawn(EntityType.WOLF, 3, 1, 6);
+        wolf.tame(caster);
+        Zombie friendly = helper.spawn(EntityType.ZOMBIE, 5, 1, 7);
+        FriendlyMobs.makeFriendly(friendly);
+        Zombie enemy = helper.spawn(EntityType.ZOMBIE, 4, 1, 7);
+        for (Mob mob : List.<Mob>of(wolf, friendly, enemy)) {
+            mob.setNoAi(true);
+        }
+        try {
+            check(cast(helper, caster, staff(helper, SpellType.FLAME_BREATH), SpellType.FLAME_BREATH), "flame breath failed");
+            check(enemy.isOnFire(), "flame breath should burn the monster");
+            check(!teammate.isOnFire(), "flame breath must spare a teammate without friendly fire");
+            check(!wolf.isOnFire(), "flame breath must spare the caster's pet");
+            check(!friendly.isOnFire(), "flame breath must spare friendly summons");
+
+            float friendlyHealth = friendly.getHealth();
+            caster.setXRot(30.0F);
+            check(cast(helper, caster, staff(helper, SpellType.TURN_UNDEAD), SpellType.TURN_UNDEAD), "turn undead failed");
+            check(enemy.getHealth() < enemy.getMaxHealth(), "turn undead should hurt the monster");
+            check(friendly.getHealth() == friendlyHealth, "turn undead must spare friendly summons");
+        } finally {
+            scoreboard.removePlayerTeam(team);
+            discard(teammate);
+            discard(caster);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void evokerFangsPreferMonsters(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 0.0F);
+        Vec3 start = helper.absoluteVec(new Vec3(4.5, 1.0, 1.5));
+        player.moveTo(start.x, start.y, start.z, 0.0F, 0.0F);
+        helper.spawn(EntityType.VILLAGER, 4, 1, 0).setNoAi(true); // close behind the caster
+        helper.spawn(EntityType.ZOMBIE, 4, 1, 6).setNoAi(true);   // further ahead
+        check(cast(helper, player, staff(helper, SpellType.EVOKER_FANGS), SpellType.EVOKER_FANGS), "evoker fangs failed");
+        // Only this caster's fangs: they reach 20 blocks, into the tests running next to this one.
+        List<EvokerFangs> fangs = helper.getLevel().getEntitiesOfClass(EvokerFangs.class, around(player, 24), f -> f.getOwner() == player);
+        check(!fangs.isEmpty(), "no fangs were summoned");
+        check(fangs.stream().allMatch(f -> f.getZ() > player.getZ()), "the fangs should go for the zombie, not the villager");
+        discard(player);
+        helper.succeed();
+    }
+
+    /** Lightning damage names no attacker; staff lightning has to skip protected creatures itself. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 100)
+    public void staffLightningSparesProtected(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 90.0F);
+        Creeper friendly = helper.spawn(EntityType.CREEPER, 3, 1, 4);
+        FriendlyMobs.makeFriendly(friendly);
+        Creeper enemy = helper.spawn(EntityType.CREEPER, 6, 1, 4);
+        friendly.setNoAi(true);
+        enemy.setNoAi(true);
+        check(cast(helper, player, staff(helper, SpellType.LIGHTNING_BOLT), SpellType.LIGHTNING_BOLT), "lightning bolt failed");
+        helper.succeedWhen(() -> {
+            check(enemy.isPowered(), "the lightning should charge the creeper");
+            check(!friendly.isPowered(), "the lightning must spare the friendly creeper");
+            discard(player);
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void feedbackMessagesAreTranslated(GameTestHelper helper) {
+        JsonObject lang;
+        try (InputStream in = StaffGameTests.class.getResourceAsStream("/assets/enchantable_staffs/lang/en_us.json")) {
+            check(in != null, "en_us.json not found");
+            lang = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+        for (SpellFeedback.Reason reason : SpellFeedback.Reason.values()) {
+            check(lang.has(reason.getTranslationKey()), "missing translation " + reason.getTranslationKey());
+        }
+        check(lang.has("tooltip.enchantable_staffs.max_charge_too_low"), "missing the max charge tooltip");
+        helper.succeed();
+    }
+
+    /** Casts a projectile spell straight down and makes it hit the floor under the caster right away. */
+    private static void castAndLand(GameTestHelper helper, ServerPlayer player, SpellType type, Class<? extends Projectile> projectileClass) {
+        check(cast(helper, player, staff(helper, type), type), type.getId() + " failed");
+        List<? extends Projectile> projectiles = helper.getLevel().getEntitiesOfClass(projectileClass, around(player, 8), Entity::isAlive);
+        check(projectiles.size() == 1, "expected one " + type.getId() + " projectile, found " + projectiles.size());
+        Projectile projectile = projectiles.get(0);
+        BlockPos floor = helper.absolutePos(new BlockPos(4, 0, 4));
+        try {
+            Method onHit = Projectile.class.getDeclaredMethod("onHit", HitResult.class);
+            onHit.setAccessible(true);
+            onHit.invoke(projectile, new BlockHitResult(Vec3.atCenterOf(floor).add(0.0, 0.5, 0.0), Direction.UP, floor, false));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        projectile.discard();
+    }
+
+    private static void setSpellsBreakBlocks(boolean enabled) {
+        Balm.getConfig().updateLocalConfig(StaffConfig.class, config -> config.staff.spellsBreakBlocks = enabled);
+        ModConfig.invalidate();
+    }
+
+    /** A fully charged attack, or one made right after the last. */
+    private static void setAttackStrength(ServerPlayer player, boolean charged) {
+        try {
+            Field ticker = LivingEntity.class.getDeclaredField("attackStrengthTicker");
+            ticker.setAccessible(true);
+            ticker.setInt(player, charged ? 100 : 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void resetHurtCooldown(Entity entity) {
+        try {
+            Field invulnerableTime = Entity.class.getDeclaredField("invulnerableTime");
+            invulnerableTime.setAccessible(true);
+            invulnerableTime.setInt(entity, 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static int countBlocks(GameTestHelper helper, Block block) {
+        int count = 0;
+        for (int x = 0; x < 8; x++) {
+            for (int z = 0; z < 8; z++) {
+                if (helper.getLevel().getBlockState(helper.absolutePos(new BlockPos(x, 0, z))).is(block)) {
+                    count++;
+                }
+            }
+        }
+        return count;
     }
 
     // ------------------------------------------------------------------ obtaining spells

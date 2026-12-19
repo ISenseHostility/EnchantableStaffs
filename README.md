@@ -90,7 +90,7 @@ Spells can be found in enchanting tables, on enchanted books (loot and librarian
 | **Teleport** | I | 200 | Ender | Teleports you to the block you are looking at, up to 100 blocks away. |
 | **Turn Undead** | III | 120 | Pure | Hurts all undead in a 5 block radius around the spot you are looking at, up to 50 blocks away. |
 | **Warp** | I | 300 | Ender | Sneak and use to set a warp point. Use again to return to it, as long as you are in the same dimension. |
-| **Weather Alteration** | I | 100 | Water / Lightning / Fire | Cycles the weather between clear, rain and thunder. Only works under the open sky of the Overworld. |
+| **Weather Alteration** | I | 100 | Water / Lightning / Fire | Changes the weather from what it is now to clear, rain or thunder. Only works under the open sky of the Overworld. |
 | **Wither Skull** | I | 150 | Undead | Shoots a wither skull. Sneak to shoot a dangerous blue skull. |
 
 </details>
@@ -105,7 +105,7 @@ Combine a staff with a material in a **smithing table** (no template needed) to 
 | **Heat Affinity** | Shroomlight | Regenerate charge twice as fast in hot biomes. |
 | **Gluttony** | Cake | Left-click to feed it the food in your off-hand: 1 charge per 4 hunger points, rounded up. |
 | **Greed** | Block of Emerald | Left-click to feed it ores and gems from your off-hand (coal 1 up to a netherite ingot 100). |
-| **Envy** | Eye of Ender | Melee hits steal charge equal to the target's maximum health. |
+| **Envy** | Eye of Ender | Fully charged melee hits steal charge equal to the target's maximum health, once every 2 seconds per creature. |
 
 <p align="center"><img src="docs/images/headers/charge.png" alt="Charge" width="860"></p>
 

@@ -9,10 +9,14 @@
     "DragonFireballMixin",
     "EnchantmentHelperMixin",
     "ItemStackMixin",
+    "LargeFireballMixin",
+    "LightningBoltMixin",
     "LivingEntityMixin",
     "MobAccessor",
+    "PlayerMixin",
     "PotionBrewingInvoker",
-    "ServerPlayerMixin"
+    "ServerPlayerMixin",
+    "WitherSkullMixin"
   ],
   "client": [
     "client.ItemPropertiesInvoker",

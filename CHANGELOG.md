@@ -2,6 +2,26 @@
 
 The publish workflow uses the section whose heading matches `mod_version` as the release notes.
 
+## 3.2.0
+
+Fixes and balance changes for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.
+
+### New
+- When a spell can't be cast, the action bar says why (nothing to aim at, no room, already active, a protected area, Peaceful and so on) and the spell fizzles with a sound.
+- A spell that costs more than your maximum charge says so in its tooltip, and casting it tells you to raise the maximum with Charge Escalation instead of only saying you lack charge.
+
+### Changes
+- Envy only steals charge with fully charged hits, and only once every 2 seconds from the same creature, so clicking fast no longer refills the staff.
+- Harmful spells spare players you can't hurt (PvP off, or a team without friendly fire), your teammates, your own pets and your friendly summons. This covers Lightning Bolt, Lightning Circle, Flame Breath, Freeze Breath, Dragon Breath, Glow and Turn Undead. Evoker Fangs go for monsters first.
+- Weather Alteration only works with nothing overhead, not just anywhere in the Overworld.
+- Necromancy and Summon Vex fail on Peaceful without using charge. Before, they summoned a monster that disappeared right away.
+
+### Fixes
+- Spell damage (Dragon Breath, Turn Undead, Explosion, Draconic Fireball) no longer counts as a melee hit with the staff, so it no longer triggers Envy, the Critical effect or the staff knockback setting. Getting caught in your own explosion no longer counts either.
+- The `spellsBreakBlocks` config option now also covers Fireball and Wither Skull, which followed the `mobGriefing` game rule instead.
+- Draconic Fireball no longer starts fires when `spellsBreakBlocks` is off.
+- Explosion, Fireball, Draconic Fireball and Wither Skull no longer break blocks where the caster can't build, such as spawn protection or adventure mode.
+
 ## 3.1.0
 
 Adds **Minecraft 26.1, 26.1.1, 26.1.2, 26.2, 26.3 and 26.4**. The 1.20.1 and 1.21.1 versions are unchanged and stay on 3.0.0.

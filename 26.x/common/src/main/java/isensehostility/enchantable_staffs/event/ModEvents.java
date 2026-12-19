@@ -8,6 +8,7 @@ import isensehostility.enchantable_staffs.entity.StaffHitTracker;
 import isensehostility.enchantable_staffs.item.StaffItem;
 import isensehostility.enchantable_staffs.registry.ModEffects;
 import isensehostility.enchantable_staffs.spell.SpectralWings;
+import isensehostility.enchantable_staffs.spell.SpellFeedback;
 import isensehostility.enchantable_staffs.util.ModUtils;
 import net.blay09.mods.balm.platform.event.callback.ConfigCallback;
 import net.blay09.mods.balm.platform.event.callback.EntityCallback;
@@ -18,6 +19,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
@@ -42,7 +44,10 @@ public final class ModEvents {
             ChargeManager.forget(newPlayer);
             ChargeManager.sync(newPlayer, true);
         });
-        ServerPlayerCallback.Leave.EVENT.register(ChargeManager::forget);
+        ServerPlayerCallback.Leave.EVENT.register(player -> {
+            ChargeManager.forget(player);
+            SpellFeedback.forget(player);
+        });
         ConfigCallback.Loaded.EVENT.register(schema -> ModConfig.invalidate());
         ConfigCallback.Reloaded.EVENT.register(schema -> ModConfig.invalidate());
     }
@@ -59,11 +64,10 @@ public final class ModEvents {
     }
 
     private static float onLivingDamage(LivingEntity target, DamageSource source, float amount) {
-        if (target.level().isClientSide() || !(source.getDirectEntity() instanceof ServerPlayer attacker)) {
+        if (target.level().isClientSide() || !isMeleeHit(source) || !(source.getEntity() instanceof ServerPlayer attacker) || target == attacker) {
             return amount;
         }
 
-        // Melee hits only: the direct entity is the player, not a projectile.
         if (attacker.getMainHandItem().getItem() instanceof StaffItem) {
             ((StaffHitTracker) target).enchantableStaffs$markHitByStaff();
             ModifierLogic.onStaffHit(attacker, target);
@@ -81,5 +85,13 @@ public final class ModEvents {
             }
         }
         return amount;
+    }
+
+    /**
+     * A player's own melee hit. Spell damage also names the player as the direct source (breath,
+     * Turn Undead, explosions), so the damage type tells them apart, not the source.
+     */
+    private static boolean isMeleeHit(DamageSource source) {
+        return source.is(DamageTypeTags.IS_PLAYER_ATTACK) && source.getDirectEntity() == source.getEntity();
     }
 }

@@ -1,5 +1,6 @@
 package isensehostility.enchantable_staffs.util;
 
+import isensehostility.enchantable_staffs.config.ModConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
@@ -126,5 +127,23 @@ public final class ModUtils {
     public static boolean canModify(Player player, BlockPos pos) {
         Level level = player.level();
         return level.isInWorldBounds(pos) && level.mayInteract(player, pos) && player.mayBuild();
+    }
+
+    /**
+     * Whether a destructive spell (Explosion, Fireball, Draconic Fireball, Wither Skull) going off at {@code pos}
+     * may break blocks and start fires: the config allows it and, when a player cast it, they may build there.
+     * Projectiles whose caster is gone only follow the config.
+     */
+    public static boolean spellMayBreakBlocks(Entity caster, BlockPos pos) {
+        if (!ModConfig.get().staff.spellsBreakBlocks) {
+            return false;
+        }
+        return !(caster instanceof Player player) || canModify(player, pos);
+    }
+
+    /** Whether rain could fall on the entity's head: nothing that blocks motion is above its eyes. */
+    public static boolean isUnderOpenSky(Entity entity) {
+        BlockPos eyes = BlockPos.containing(entity.getEyePosition());
+        return entity.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, eyes).getY() <= eyes.getY();
     }
 }

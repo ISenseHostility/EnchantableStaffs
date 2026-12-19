@@ -12,10 +12,14 @@
     "EnchantmentMixin",
     "EnchantRandomlyFunctionMixin",
     "ItemStackMixin",
+    "LargeFireballMixin",
+    "LightningBoltMixin",
     "LivingEntityMixin",
     "MobAccessor",
+    "PlayerMixin",
     "PotionBrewingMixin",
-    "ServerPlayerMixin"
+    "ServerPlayerMixin",
+    "WitherSkullMixin"
   ],
   "client": [
     "client.MinecraftMixin"

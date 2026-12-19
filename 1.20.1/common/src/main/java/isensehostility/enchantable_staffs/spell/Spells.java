@@ -21,6 +21,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -28,6 +29,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
@@ -36,12 +38,14 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.animal.horse.SkeletonHorse;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.DragonFireball;
 import net.minecraft.world.entity.projectile.EvokerFangs;
 import net.minecraft.world.entity.projectile.LargeFireball;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.WitherSkull;
 import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.ItemStack;
@@ -64,6 +68,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static isensehostility.enchantable_staffs.spell.SpellFeedback.Reason;
+import static isensehostility.enchantable_staffs.spell.SpellFeedback.fail;
+
 /**
  * Spell behaviour. Every method runs on the server and returns whether the
  * spell took effect (only then are charge, durability and cooldown spent).
@@ -71,6 +78,10 @@ import java.util.UUID;
 public final class Spells {
     public static final String DRACONIC_LEVEL_TAG = "enchantable_staffs:draconic_fireball";
     private static final String WARP_TAG = "enchantable_staffs:warp";
+    /** Marks lightning bolts, fireballs and wither skulls that a staff made. */
+    public static final String SPELL_ENTITY_TAG = "enchantable_staffs:spell";
+    private static final int TARGET_RANGE = 100;
+    private static final int SHORT_TARGET_RANGE = 50;
 
     /** 24 points on a radius-4 ring, in order around the caster. */
     private static final int[][] RING = {
@@ -85,14 +96,14 @@ public final class Spells {
 
     static boolean teleport(SpellContext c) {
         ServerPlayer player = c.player();
-        BlockHitResult hit = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, 100);
+        BlockHitResult hit = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, TARGET_RANGE);
         if (!ModUtils.hitBlock(hit)) {
-            return false;
+            return fail(c, Reason.NO_BLOCK, TARGET_RANGE);
         }
         BlockPos target = hit.getBlockPos().relative(hit.getDirection());
         Vec3 destination = findStandingSpot(c.level(), player, target);
         if (destination == null) {
-            return false;
+            return fail(c, Reason.NO_ROOM);
         }
         teleportPlayer(c.level(), player, destination);
         return true;
@@ -117,24 +128,20 @@ public final class Spells {
 
         CompoundTag tag = staff.getTag();
         if (tag == null || !tag.contains(WARP_TAG, Tag.TAG_COMPOUND)) {
-            player.displayClientMessage(Component.translatable("message.enchantable_staffs.warp_unset").withStyle(ChatFormatting.RED), true);
-            return false;
+            return fail(c, Reason.WARP_UNSET);
         }
         CompoundTag warp = tag.getCompound(WARP_TAG);
         UUID owner = warp.hasUUID("owner") ? warp.getUUID("owner") : null;
         if (!player.getUUID().equals(owner)) {
-            player.displayClientMessage(Component.translatable("message.enchantable_staffs.warp_not_owner").withStyle(ChatFormatting.RED), true);
-            return false;
+            return fail(c, Reason.WARP_NOT_OWNER);
         }
         ResourceLocation dimension = ResourceLocation.tryParse(warp.getString("dimension"));
         if (!c.level().dimension().location().equals(dimension)) {
-            player.displayClientMessage(Component.translatable("message.enchantable_staffs.warp_other_dimension").withStyle(ChatFormatting.RED), true);
-            return false;
+            return fail(c, Reason.WARP_OTHER_DIMENSION);
         }
         Vec3 destination = new Vec3(warp.getDouble("x"), warp.getDouble("y"), warp.getDouble("z"));
         if (!c.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(destination))) {
-            player.displayClientMessage(Component.translatable("message.enchantable_staffs.warp_obstructed").withStyle(ChatFormatting.RED), true);
-            return false;
+            return fail(c, Reason.WARP_OBSTRUCTED);
         }
         teleportPlayer(c.level(), player, destination);
         return true;
@@ -142,7 +149,7 @@ public final class Spells {
 
     static boolean spectralWings(SpellContext c) {
         if (!SpectralWings.activate(c.player())) {
-            return false;
+            return fail(c, Reason.CHEST_BOUND);
         }
         ModUtils.particlesAtEyes(c.level(), ParticleTypes.END_ROD, c.player());
         ModUtils.soundAt(c.level(), c.player(), SoundEvents.ARMOR_EQUIP_ELYTRA);
@@ -153,11 +160,11 @@ public final class Spells {
 
     static boolean createWater(SpellContext c) {
         if (c.level().dimensionType().ultraWarm()) {
-            BlockHitResult hit = ModUtils.rayTrace(c.level(), c.player(), ClipContext.Fluid.NONE, 100);
+            BlockHitResult hit = ModUtils.rayTrace(c.level(), c.player(), ClipContext.Fluid.NONE, TARGET_RANGE);
             Vec3 at = hit.getLocation();
             c.level().playSound(null, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, c.player().getSoundSource(), 0.5F, 2.6F);
             c.level().sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 8, 0.3D, 0.3D, 0.3D, 0.0D);
-            return false;
+            return fail(c, Reason.EVAPORATES);
         }
         return placeFluid(c, Fluids.WATER, ParticleTypes.FALLING_WATER);
     }
@@ -169,9 +176,9 @@ public final class Spells {
     private static boolean placeFluid(SpellContext c, FlowingFluid fluid, ParticleOptions particle) {
         ServerLevel level = c.level();
         ServerPlayer player = c.player();
-        BlockHitResult hit = ModUtils.rayTrace(level, player, ClipContext.Fluid.SOURCE_ONLY, 100);
+        BlockHitResult hit = ModUtils.rayTrace(level, player, ClipContext.Fluid.SOURCE_ONLY, TARGET_RANGE);
         if (!ModUtils.hitBlock(hit)) {
-            return false;
+            return fail(c, Reason.NO_BLOCK, TARGET_RANGE);
         }
 
         BlockPos clicked = hit.getBlockPos();
@@ -179,21 +186,21 @@ public final class Spells {
         BlockPos pos = clickedState.getBlock() instanceof LiquidBlockContainer container && container.canPlaceLiquid(level, clicked, clickedState, fluid)
                 ? clicked : clicked.relative(hit.getDirection());
         if (!ModUtils.canModify(player, pos)) {
-            return false;
+            return fail(c, Reason.PROTECTED);
         }
 
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof LiquidBlockContainer container && container.canPlaceLiquid(level, pos, state, fluid)) {
             container.placeLiquid(level, pos, state, fluid.getSource(false));
         } else if (state.getFluidState().isSource() && state.getFluidState().getType().isSame(fluid)) {
-            return false;
+            return fail(c, Reason.OCCUPIED);
         } else if (state.isAir() || state.canBeReplaced(fluid)) {
             if (!state.isAir() && !state.liquid()) {
                 level.destroyBlock(pos, true);
             }
             level.setBlock(pos, fluid.defaultFluidState().createLegacyBlock(), 11);
         } else {
-            return false;
+            return fail(c, Reason.OCCUPIED);
         }
 
         ModUtils.particles(level, particle, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D);
@@ -213,7 +220,7 @@ public final class Spells {
             }
         }
         if (placed == 0) {
-            return false;
+            return fail(c, Reason.NO_ROOM_FOR_FIRE);
         }
         ModUtils.soundAt(level, player, SoundEvents.FIRECHARGE_USE);
         ModUtils.particles(level, ParticleTypes.FLAME, player.getX(), player.getEyeY(), player.getZ());
@@ -223,13 +230,14 @@ public final class Spells {
     static boolean gardenGrowth(SpellContext c) {
         ServerLevel level = c.level();
         ServerPlayer player = c.player();
-        BlockHitResult hit = ModUtils.rayTrace(level, player, ClipContext.Fluid.NONE, Balm.getHooks().getBlockReachDistance(player));
+        double range = Balm.getHooks().getBlockReachDistance(player);
+        BlockHitResult hit = ModUtils.rayTrace(level, player, ClipContext.Fluid.NONE, range);
         if (!ModUtils.hitBlock(hit)) {
-            return false;
+            return fail(c, Reason.NO_BLOCK, Mth.floor(range));
         }
         BlockPos pos = hit.getBlockPos();
         if (!ModUtils.canModify(player, pos)) {
-            return false;
+            return fail(c, Reason.PROTECTED);
         }
         ItemStack boneMeal = new ItemStack(Items.BONE_MEAL);
         boolean grown = Balm.getHooks().growCrop(boneMeal, level, pos, player);
@@ -242,7 +250,7 @@ public final class Spells {
             }
         }
         if (!grown) {
-            return false;
+            return fail(c, Reason.CANNOT_GROW);
         }
         level.levelEvent(1505, pos, 0);
         ModUtils.particles(level, ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D);
@@ -252,9 +260,9 @@ public final class Spells {
     // ---------------------------------------------------------------- attacks
 
     static boolean lightningBolt(SpellContext c) {
-        BlockHitResult hit = ModUtils.rayTrace(c.level(), c.player(), ClipContext.Fluid.NONE, 100);
+        BlockHitResult hit = ModUtils.rayTrace(c.level(), c.player(), ClipContext.Fluid.NONE, TARGET_RANGE);
         if (!ModUtils.hitBlock(hit)) {
-            return false;
+            return fail(c, Reason.NO_BLOCK, TARGET_RANGE);
         }
         BlockPos pos = hit.getBlockPos().relative(hit.getDirection());
         summonLightning(c, Vec3.atBottomCenterOf(pos));
@@ -278,6 +286,7 @@ public final class Spells {
         if (bolt != null) {
             bolt.moveTo(pos);
             bolt.setCause(c.player());
+            markSpellEntity(bolt); // LightningBoltMixin: it spares whoever the caster may not harm
             c.level().addFreshEntity(bolt);
         }
     }
@@ -288,6 +297,7 @@ public final class Spells {
         Vec3 origin = ModUtils.projectileOrigin(player, direction);
         LargeFireball fireball = new LargeFireball(c.level(), player, direction.x, direction.y, direction.z, c.spellLevel());
         fireball.setPos(origin);
+        markSpellEntity(fireball); // LargeFireballMixin: follows spellsBreakBlocks instead of mobGriefing
         c.level().addFreshEntity(fireball);
         ModUtils.soundAt(c.level(), player, SoundEvents.FIRECHARGE_USE);
         ModUtils.particles(c.level(), ParticleTypes.FLAME, origin);
@@ -311,18 +321,20 @@ public final class Spells {
     public static void explodeDraconicFireball(DragonFireball fireball) {
         int power = Balm.getHooks().getPersistentData(fireball).getInt(DRACONIC_LEVEL_TAG);
         if (power > 0) {
-            Level.ExplosionInteraction interaction = ModConfig.get().staff.spellsBreakBlocks ? Level.ExplosionInteraction.BLOCK : Level.ExplosionInteraction.NONE;
-            fireball.level().explode(fireball.getOwner(), fireball.getX(), fireball.getY(), fireball.getZ(), power, true, interaction);
+            boolean breakBlocks = mayBreakBlocks(fireball);
+            fireball.level().explode(fireball.getOwner(), fireball.getX(), fireball.getY(), fireball.getZ(), power, breakBlocks,
+                    breakBlocks ? Level.ExplosionInteraction.BLOCK : Level.ExplosionInteraction.NONE);
         }
     }
 
     static boolean explosion(SpellContext c) {
-        BlockHitResult hit = ModUtils.rayTrace(c.level(), c.player(), ClipContext.Fluid.NONE, 100);
+        BlockHitResult hit = ModUtils.rayTrace(c.level(), c.player(), ClipContext.Fluid.NONE, TARGET_RANGE);
         if (!ModUtils.hitBlock(hit)) {
-            return false;
+            return fail(c, Reason.NO_BLOCK, TARGET_RANGE);
         }
-        Vec3 pos = Vec3.atCenterOf(hit.getBlockPos().relative(hit.getDirection()));
-        Level.ExplosionInteraction interaction = ModConfig.get().staff.spellsBreakBlocks ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE;
+        BlockPos at = hit.getBlockPos().relative(hit.getDirection());
+        Vec3 pos = Vec3.atCenterOf(at);
+        Level.ExplosionInteraction interaction = ModUtils.spellMayBreakBlocks(c.player(), at) ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE;
         c.level().explode(c.player(), pos.x, pos.y, pos.z, c.spellLevel() + 0.5F, interaction);
         return true;
     }
@@ -337,13 +349,14 @@ public final class Spells {
         if (player.isShiftKeyDown()) {
             skull.setDangerous(true);
         }
+        markSpellEntity(skull); // WitherSkullMixin: follows spellsBreakBlocks instead of mobGriefing
         c.level().addFreshEntity(skull);
         ModUtils.particles(c.level(), ParticleTypes.DAMAGE_INDICATOR, player.getX(), player.getY() + 1.0D, player.getZ());
         return true;
     }
 
     static boolean flameBreath(SpellContext c) {
-        for (LivingEntity target : breath(c, 8, ParticleTypes.FLAME)) {
+        for (LivingEntity target : spareProtected(c, breath(c, 8, ParticleTypes.FLAME))) {
             target.setSecondsOnFire(5);
         }
         ModUtils.soundAt(c.level(), c.player(), SoundEvents.FIRECHARGE_USE);
@@ -351,7 +364,7 @@ public final class Spells {
     }
 
     static boolean freezeBreath(SpellContext c) {
-        for (LivingEntity target : breath(c, 8, ParticleTypes.SNOWFLAKE)) {
+        for (LivingEntity target : spareProtected(c, breath(c, 8, ParticleTypes.SNOWFLAKE))) {
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 30), c.player());
             target.setTicksFrozen(Math.max(target.getTicksFrozen(), target.getTicksRequiredToFreeze() + 60));
         }
@@ -361,7 +374,7 @@ public final class Spells {
 
     static boolean dragonBreath(SpellContext c) {
         DamageSource source = new DamageSource(c.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.DRAGON_BREATH), c.player());
-        for (LivingEntity target : breath(c, 12, ParticleTypes.DRAGON_BREATH)) {
+        for (LivingEntity target : spareProtected(c, breath(c, 12, ParticleTypes.DRAGON_BREATH))) {
             target.hurt(source, 5.0F);
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 0), c.player());
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0), c.player());
@@ -388,18 +401,25 @@ public final class Spells {
         return ModUtils.entitiesAlong(c.player(), line, 1.5D);
     }
 
+    /** Leaves out everyone a harmful spell must spare (see {@link SpellTargets#isProtected}). */
+    private static List<LivingEntity> spareProtected(SpellContext c, List<LivingEntity> targets) {
+        targets.removeIf(target -> SpellTargets.isProtected(c.player(), target));
+        return targets;
+    }
+
     static boolean turnUndead(SpellContext c) {
         ServerPlayer player = c.player();
-        Vec3 center = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, 50).getLocation();
+        Vec3 center = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, SHORT_TARGET_RANGE).getLocation();
         DamageSource source = c.level().damageSources().indirectMagic(player, player);
         boolean hit = false;
-        for (LivingEntity entity : c.level().getEntitiesOfClass(LivingEntity.class, ModUtils.box(center, 5), LivingEntity::isInvertedHealAndHarm)) {
+        for (LivingEntity entity : c.level().getEntitiesOfClass(LivingEntity.class, ModUtils.box(center, 5),
+                e -> e.isInvertedHealAndHarm() && !SpellTargets.isProtected(player, e))) {
             entity.hurt(source, c.spellLevel() * 6.0F);
             ModUtils.particlesAtEyes(c.level(), ParticleTypes.CLOUD, entity);
             hit = true;
         }
         if (!hit) {
-            return false;
+            return fail(c, Reason.NO_UNDEAD_THERE);
         }
         ModUtils.particlesAtEyes(c.level(), ParticleTypes.SOUL, player);
         ModUtils.soundAt(c.level(), player, SoundEvents.SOUL_ESCAPE);
@@ -419,7 +439,7 @@ public final class Spells {
     private static boolean healSelf(SpellContext c, float amount) {
         ServerPlayer player = c.player();
         if (player.getHealth() >= player.getMaxHealth()) {
-            return false;
+            return fail(c, Reason.FULL_HEALTH);
         }
         player.heal(amount);
         ModUtils.particlesAtEyes(c.level(), ParticleTypes.HAPPY_VILLAGER, player);
@@ -436,17 +456,18 @@ public final class Spells {
                 healed = true;
             }
         }
-        if (healed) {
-            ModUtils.soundAt(c.level(), c.player(), SoundEvents.AMETHYST_BLOCK_CHIME);
+        if (!healed) {
+            return fail(c, Reason.NOBODY_HURT);
         }
-        return healed;
+        ModUtils.soundAt(c.level(), c.player(), SoundEvents.AMETHYST_BLOCK_CHIME);
+        return true;
     }
 
     static boolean cleansing(SpellContext c) {
         ItemStack item = c.player().getItemInHand(InteractionHand.OFF_HAND);
         Map<Enchantment, Integer> enchantments = EnchantmentHelper.getEnchantments(item);
         if (!enchantments.keySet().removeIf(Enchantment::isCurse)) {
-            return false;
+            return fail(c, Reason.NO_CURSES);
         }
         EnchantmentHelper.setEnchantments(enchantments, item);
         ModUtils.particlesAtEyes(c.level(), ParticleTypes.END_ROD, c.player());
@@ -463,7 +484,7 @@ public final class Spells {
             }
         }
         if (harmful.isEmpty()) {
-            return false;
+            return fail(c, Reason.NO_HARMFUL_EFFECTS);
         }
         harmful.forEach(player::removeEffect);
         ModUtils.particlesAtEyes(c.level(), ParticleTypes.FIREWORK, player);
@@ -473,9 +494,10 @@ public final class Spells {
 
     static boolean glow(SpellContext c) {
         ServerPlayer player = c.player();
-        List<LivingEntity> entities = c.level().getEntitiesOfClass(LivingEntity.class, ModUtils.box(player.position(), 30), e -> e != player);
+        List<LivingEntity> entities = c.level().getEntitiesOfClass(LivingEntity.class, ModUtils.box(player.position(), 30),
+                e -> !SpellTargets.isProtected(player, e));
         if (entities.isEmpty()) {
-            return false;
+            return fail(c, Reason.NO_CREATURES);
         }
         for (LivingEntity entity : entities) {
             entity.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200), player);
@@ -499,7 +521,7 @@ public final class Spells {
 
     private static boolean selfEffect(SpellContext c, MobEffect effect, int duration, int amplifier, ParticleOptions particle, net.minecraft.sounds.SoundEvent sound) {
         if (c.player().hasEffect(effect)) {
-            return false;
+            return fail(c, Reason.ALREADY_ACTIVE, effect.getDisplayName());
         }
         c.player().addEffect(new MobEffectInstance(effect, duration, amplifier));
         ModUtils.particlesAtEyes(c.level(), particle, c.player());
@@ -510,7 +532,7 @@ public final class Spells {
     static boolean elementalEfficiency(SpellContext c) {
         ServerPlayer player = c.player();
         if (player.hasEffect(ModEffects.ELEMENTAL_EFFICIENCY.get())) {
-            return false;
+            return fail(c, Reason.ALREADY_ACTIVE, ModEffects.ELEMENTAL_EFFICIENCY.get().getDisplayName());
         }
         List<Element> allowed = new ArrayList<>();
         for (String name : ModConfig.get().efficiencyElements) {
@@ -520,7 +542,7 @@ public final class Spells {
             }
         }
         if (allowed.isEmpty()) {
-            return false;
+            return fail(c, Reason.NO_ELEMENTS);
         }
         Element element = allowed.get(player.getRandom().nextInt(allowed.size()));
         ChargeManager.setEfficientElement(player, element);
@@ -536,8 +558,11 @@ public final class Spells {
         ServerPlayer player = c.player();
         ItemStack weapon = player.getItemInHand(InteractionHand.OFF_HAND);
         Enchantment strengthening = ModEnchantments.MAGICAL_STRENGTHENING_WEAPON.get();
-        if (!ModUtils.isMeleeWeapon(weapon) || EnchantmentHelper.getItemEnchantmentLevel(strengthening, weapon) > 0) {
-            return false;
+        if (!ModUtils.isMeleeWeapon(weapon)) {
+            return fail(c, Reason.NO_WEAPON);
+        }
+        if (EnchantmentHelper.getItemEnchantmentLevel(strengthening, weapon) > 0) {
+            return fail(c, Reason.ALREADY_STRENGTHENED);
         }
         weapon.enchant(strengthening, c.spellLevel());
         weapon.getOrCreateTag().putLong(MagicalStrengtheningEnchantment.EXPIRY_TAG, c.level().getGameTime() + 600);
@@ -547,9 +572,8 @@ public final class Spells {
     }
 
     static boolean weatherAlteration(SpellContext c) {
-        if (!c.level().dimensionType().hasSkyLight() || c.level().dimensionType().hasCeiling()) {
-            c.player().displayClientMessage(Component.translatable("message.enchantable_staffs.no_weather").withStyle(ChatFormatting.RED), true);
-            return false;
+        if (!c.level().dimensionType().hasSkyLight() || c.level().dimensionType().hasCeiling() || !ModUtils.isUnderOpenSky(c.player())) {
+            return fail(c, Reason.NO_WEATHER);
         }
         ServerLevel overworld = c.level().getServer().overworld();
         boolean heads = c.player().getRandom().nextBoolean();
@@ -594,7 +618,7 @@ public final class Spells {
         }
         horse.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0.0F);
         if (!c.level().noCollision(horse)) {
-            return false;
+            return fail(c, Reason.NO_ROOM);
         }
         horse.finalizeSpawn(c.level(), c.level().getCurrentDifficultyAt(horse.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
         horse.tameWithName(player);
@@ -607,9 +631,12 @@ public final class Spells {
 
     static boolean necromancy(SpellContext c) {
         ServerPlayer player = c.player();
-        BlockHitResult hit = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, 100);
+        if (c.level().getDifficulty() == Difficulty.PEACEFUL) {
+            return fail(c, Reason.PEACEFUL); // the monster would vanish on its first tick
+        }
+        BlockHitResult hit = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, TARGET_RANGE);
         if (!ModUtils.hitBlock(hit)) {
-            return false;
+            return fail(c, Reason.NO_BLOCK, TARGET_RANGE);
         }
         BlockPos pos = hit.getBlockPos().relative(hit.getDirection());
         EntityType<? extends Monster> type = switch (player.getRandom().nextInt(5)) {
@@ -625,7 +652,7 @@ public final class Spells {
         }
         mob.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, player.getYRot() + 180.0F, 0.0F);
         if (!c.level().noCollision(mob)) {
-            return false;
+            return fail(c, Reason.NO_ROOM);
         }
         mob.finalizeSpawn(c.level(), c.level().getCurrentDifficultyAt(pos), MobSpawnType.MOB_SUMMONED, null, null);
         FriendlyMobs.makeFriendly(mob);
@@ -638,6 +665,9 @@ public final class Spells {
 
     static boolean summonVex(SpellContext c) {
         ServerPlayer player = c.player();
+        if (c.level().getDifficulty() == Difficulty.PEACEFUL) {
+            return fail(c, Reason.PEACEFUL); // the vex would vanish on its first tick
+        }
         Vex vex = EntityType.VEX.create(c.level());
         if (vex == null) {
             return false;
@@ -663,7 +693,7 @@ public final class Spells {
             }
         }
         if (!converted) {
-            return false;
+            return fail(c, Reason.NO_UNDEAD_NEARBY);
         }
         ModUtils.particlesAtEyes(c.level(), ParticleTypes.SOUL, player);
         ModUtils.soundAt(c.level(), player, SoundEvents.SOUL_ESCAPE);
@@ -672,9 +702,9 @@ public final class Spells {
 
     static boolean bite(SpellContext c) {
         ServerPlayer player = c.player();
-        BlockHitResult hit = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, 50);
+        BlockHitResult hit = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, SHORT_TARGET_RANGE);
         if (!ModUtils.hitBlock(hit)) {
-            return false;
+            return fail(c, Reason.NO_BLOCK, SHORT_TARGET_RANGE);
         }
         Vec3 pos = hit.getLocation();
         c.level().addFreshEntity(new EvokerFangs(c.level(), pos.x, pos.y, pos.z, player.getYRot() * Mth.DEG_TO_RAD, 0, player));
@@ -697,13 +727,18 @@ public final class Spells {
         return true;
     }
 
-    /** Fangs towards (or around) the nearest creature within 10 blocks, like an evoker. */
+    /** Fangs towards (or around) the nearest creature within 10 blocks, like an evoker. Monsters come first. */
     static boolean evokerFangs(SpellContext c) {
         ServerPlayer player = c.player();
-        List<LivingEntity> candidates = c.level().getEntitiesOfClass(LivingEntity.class, ModUtils.box(player.position(), 10), e -> e != player);
-        LivingEntity target = c.level().getNearestEntity(candidates, TargetingConditions.forCombat(), player, player.getX(), player.getY(), player.getZ());
+        List<LivingEntity> candidates = c.level().getEntitiesOfClass(LivingEntity.class, ModUtils.box(player.position(), 10),
+                e -> !SpellTargets.isProtected(player, e));
+        List<LivingEntity> monsters = candidates.stream().filter(e -> e instanceof Enemy).toList();
+        LivingEntity target = c.level().getNearestEntity(monsters, TargetingConditions.forCombat(), player, player.getX(), player.getY(), player.getZ());
         if (target == null) {
-            return false;
+            target = c.level().getNearestEntity(candidates, TargetingConditions.forCombat(), player, player.getX(), player.getY(), player.getZ());
+        }
+        if (target == null) {
+            return fail(c, Reason.NO_CREATURES);
         }
 
         double minY = Math.min(target.getY(), player.getY());
@@ -755,6 +790,20 @@ public final class Spells {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    public static void markSpellEntity(Entity entity) {
+        Balm.getHooks().getPersistentData(entity).putBoolean(SPELL_ENTITY_TAG, true);
+    }
+
+    /** Whether a staff made this lightning bolt, fireball or wither skull. */
+    public static boolean isSpellEntity(Entity entity) {
+        return Balm.getHooks().getPersistentData(entity).getBoolean(SPELL_ENTITY_TAG);
+    }
+
+    /** Whether a spell projectile exploding where it is now may break blocks and start fires. */
+    public static boolean mayBreakBlocks(Projectile projectile) {
+        return ModUtils.spellMayBreakBlocks(projectile.getOwner(), projectile.blockPosition());
+    }
 
     /** Feet position at {@code target}, nudged up/down one block if needed; null when nothing fits. */
     private static Vec3 findStandingSpot(ServerLevel level, Player player, BlockPos target) {

@@ -7,9 +7,9 @@ import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.registry.ModItems;
 import isensehostility.enchantable_staffs.spell.SpellContext;
 import isensehostility.enchantable_staffs.spell.SpellEnchantments;
+import isensehostility.enchantable_staffs.spell.SpellFeedback;
 import isensehostility.enchantable_staffs.spell.SpellType;
 import net.blay09.mods.balm.world.item.DeferredItem;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -54,19 +54,28 @@ public class StaffItem extends Item implements SpellHolder {
 
         ServerPlayer serverPlayer = (ServerPlayer) player;
         if (!type.isEnabled()) {
-            player.displayClientMessage(Component.translatable("message.enchantable_staffs.spell_disabled").withStyle(ChatFormatting.RED), true);
+            SpellFeedback.tell(serverPlayer, SpellFeedback.Reason.SPELL_DISABLED);
+            SpellFeedback.fizzle(serverPlayer);
             return InteractionResultHolder.fail(stack);
         }
 
         int cost = ChargeManager.getSpellCost(player, type);
         int charge = ChargeManager.getCharge(player);
         if (charge < cost) {
-            player.displayClientMessage(Component.translatable("message.enchantable_staffs.not_enough_charge", charge, cost).withStyle(ChatFormatting.RED), true);
+            int max = ChargeManager.getMaxCharge(player);
+            if (cost > max) {
+                // Waiting won't help: say so, and how to raise the maximum.
+                SpellFeedback.tell(serverPlayer, SpellFeedback.Reason.MAX_CHARGE_TOO_LOW, cost, max);
+            } else {
+                SpellFeedback.tell(serverPlayer, SpellFeedback.Reason.NOT_ENOUGH_CHARGE, charge, cost);
+            }
+            SpellFeedback.fizzle(serverPlayer);
             return InteractionResultHolder.fail(stack);
         }
 
         int spellLevel = Math.max(1, SpellEnchantments.getSpellLevel(stack));
         boolean success;
+        SpellFeedback.beginCast();
         try {
             success = type.getSpell().cast(new SpellContext((ServerLevel) level, serverPlayer, stack, hand, spellLevel));
         } catch (RuntimeException e) {
@@ -74,6 +83,7 @@ public class StaffItem extends Item implements SpellHolder {
             success = false;
         }
         if (!success) {
+            SpellFeedback.castFailed(serverPlayer);
             return InteractionResultHolder.fail(stack);
         }
 
