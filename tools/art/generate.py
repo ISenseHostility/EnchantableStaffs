@@ -785,10 +785,12 @@ def main():
     header_w = max(header_width(title) for title, _ in HEADERS.values())
     for key, (title, ic) in HEADERS.items():
         save(upscale(make_header(title, ic, width=header_w), 4), "headers", key + ".png")
+    # Badges are saved at twice the size the pages show them (pills at 30px, buttons at 63px;
+    # see tools/docs/build_docs.py), so they stay sharp on high-DPI screens.
     for key, (label, value, color) in PILLS.items():
-        save(upscale(make_pill(label, value, color), 3), "badges", key + ".png")
+        save(upscale(make_pill(label, value, color), 4), "badges", key + ".png")
     for key, (label, title, ic) in BUTTONS.items():
-        save(upscale(make_button(label, title, ic), 2), "badges", key + ".png")
+        save(upscale(make_button(label, title, ic), 3), "badges", key + ".png")
     for name in list(ICON_MAPS) + ["staff", "staff_gold"]:
         save(upscale(icon(name), 2), "icons", name + ".png")
     print("written to", OUT)

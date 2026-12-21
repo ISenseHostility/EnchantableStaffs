@@ -1,14 +1,14 @@
 <p align="center"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/banner.png" alt="Enchantable Staffs"></p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/minecraft.png" alt="Minecraft 1.20.1, 1.21.1 and 26.1 to 26.4.1" height="45"> <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/side.png" alt="Client and server" height="45"><br>
-  <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/loaders.png" alt="Fabric, Forge, NeoForge" height="45"> <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/license.png" alt="GPL-3.0" height="45"><br>
+  <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/minecraft.png" alt="Minecraft 1.20.1, 1.21.1 and 26.1 to 26.4.1" height="30"> <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/side.png" alt="Client and server" height="30"><br>
+  <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/loaders.png" alt="Fabric, Forge, NeoForge" height="30"> <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/license.png" alt="GPL-3.0" height="30"><br>
 </p>
 
 <p align="center">
-  <a href="https://modrinth.com/mod/balm"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/requires-balm.png" alt="Requires Balm" height="84"></a>
-  <a href="https://modrinth.com/mod/fabric-api"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/requires-fabric-api.png" alt="Requires Fabric API on Fabric" height="84"></a>
-  <a href="https://github.com/ISenseHostility/EnchantableStaffs"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/source.png" alt="Source code on GitHub" height="84"></a>
+  <a href="https://modrinth.com/mod/balm"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/requires-balm.png" alt="Requires Balm" height="63"></a>
+  <a href="https://modrinth.com/mod/fabric-api"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/requires-fabric-api.png" alt="Requires Fabric API on Fabric" height="63"></a>
+  <a href="https://github.com/ISenseHostility/EnchantableStaffs"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/badges/source.png" alt="Source code on GitHub" height="63"></a>
 </p>
 
 <p align="center"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/about.png" alt="About" width="860"></p>

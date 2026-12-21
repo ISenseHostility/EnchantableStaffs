@@ -110,7 +110,11 @@ CONFIG_POINTS = [
     "Charge values for the Greed modifier, and which elements Elemental Efficiency can pick",
 ]
 
-# Two rows that fit side by side in an ~880px column.
+# Display heights of the badges: half the size tools/art/generate.py draws them at.
+# Two pills fit side by side in an ~800px column, and three buttons in a row.
+PILL_HEIGHT = 30
+BUTTON_HEIGHT = 63
+
 PILL_ROWS = [
     [("minecraft", "Minecraft 1.20.1, 1.21.1 and 26.1 to 26.4.1"), ("side", "Client and server")],
     [("loaders", "Fabric, Forge, NeoForge"), ("license", "GPL-3.0")],
@@ -173,15 +177,16 @@ def markdown(img, platform):
     a(f'<p align="center"><img src="{img}/banner.png" alt="Enchantable Staffs"></p>\n')
     a('<p align="center">')
     for row in PILL_ROWS:
-        a("  " + " ".join(f'<img src="{img}/badges/{badge}.png" alt="{alt}" height="45">' for badge, alt in row) + "<br>")
+        a("  " + " ".join(f'<img src="{img}/badges/{badge}.png" alt="{alt}" height="{PILL_HEIGHT}">' for badge, alt in row) + "<br>")
     a('</p>\n')
     a('<p align="center">')
-    a(f'  <a href="{BALM_MODRINTH}"><img src="{img}/badges/requires-balm.png" alt="Requires Balm" height="84"></a>')
-    a(f'  <a href="{FABRIC_API_MODRINTH}"><img src="{img}/badges/requires-fabric-api.png" alt="Requires Fabric API on Fabric" height="84"></a>')
-    a(f'  <a href="{GITHUB}"><img src="{img}/badges/source.png" alt="Source code on GitHub" height="84"></a>')
+    a(f'  <a href="{BALM_MODRINTH}"><img src="{img}/badges/requires-balm.png" alt="Requires Balm" height="{BUTTON_HEIGHT}"></a>')
+    a(f'  <a href="{FABRIC_API_MODRINTH}"><img src="{img}/badges/requires-fabric-api.png" alt="Requires Fabric API on Fabric" height="{BUTTON_HEIGHT}"></a>')
+    a(f'  <a href="{GITHUB}"><img src="{img}/badges/source.png" alt="Source code on GitHub" height="{BUTTON_HEIGHT}"></a>')
     if platform == "github":
-        a(f'  <a href="{MODRINTH}"><img src="{img}/badges/modrinth.png" alt="Download on Modrinth" height="84"></a>')
-        a(f'  <a href="{CURSEFORGE}"><img src="{img}/badges/curseforge.png" alt="Download on CurseForge" height="84"></a>')
+        a('  <br>')
+        a(f'  <a href="{MODRINTH}"><img src="{img}/badges/modrinth.png" alt="Download on Modrinth" height="{BUTTON_HEIGHT}"></a>')
+        a(f'  <a href="{CURSEFORGE}"><img src="{img}/badges/curseforge.png" alt="Download on CurseForge" height="{BUTTON_HEIGHT}"></a>')
     a('</p>\n')
 
     header("about", "About")
@@ -249,8 +254,8 @@ def markdown(img, platform):
 
     if platform == "github":
         header("download", "Download")
-        a(f'<p align="center">\n  <a href="{MODRINTH}"><img src="{img}/badges/modrinth.png" alt="Download on Modrinth" height="84"></a>\n'
-          f'  <a href="{CURSEFORGE}"><img src="{img}/badges/curseforge.png" alt="Download on CurseForge" height="84"></a>\n</p>\n')
+        a(f'<p align="center">\n  <a href="{MODRINTH}"><img src="{img}/badges/modrinth.png" alt="Download on Modrinth" height="{BUTTON_HEIGHT}"></a>\n'
+          f'  <a href="{CURSEFORGE}"><img src="{img}/badges/curseforge.png" alt="Download on CurseForge" height="{BUTTON_HEIGHT}"></a>\n</p>\n')
         a("### Building from source\n")
         a("Each Minecraft version is its own Gradle project (Java 25 for 26.x, Java 21 for 1.21.1, Java 17 for 1.20.1). "
           "The `26.x` project builds every 26.x version from one source tree; choose one with `-Pmc`:\n")
@@ -291,11 +296,11 @@ def curseforge(img):
         a("</ul>")
 
     center(f'<img src="{img}/banner.png" alt="Enchantable Staffs" />')
-    center("<br />".join(" ".join(f'<img src="{img}/badges/{b}.png" alt="{alt}" height="45" />' for b, alt in row)
+    center("<br />".join(" ".join(f'<img src="{img}/badges/{b}.png" alt="{alt}" height="{PILL_HEIGHT}" />' for b, alt in row)
                          for row in PILL_ROWS))
-    center(f'<a href="{BALM_CURSEFORGE}"><img src="{img}/badges/requires-balm.png" alt="Requires Balm" height="84" /></a> '
-           f'<a href="{FABRIC_API_CURSEFORGE}"><img src="{img}/badges/requires-fabric-api.png" alt="Requires Fabric API on Fabric" height="84" /></a> '
-           f'<a href="{GITHUB}"><img src="{img}/badges/source.png" alt="Source code on GitHub" height="84" /></a>')
+    center(f'<a href="{BALM_CURSEFORGE}"><img src="{img}/badges/requires-balm.png" alt="Requires Balm" height="{BUTTON_HEIGHT}" /></a> '
+           f'<a href="{FABRIC_API_CURSEFORGE}"><img src="{img}/badges/requires-fabric-api.png" alt="Requires Fabric API on Fabric" height="{BUTTON_HEIGHT}" /></a> '
+           f'<a href="{GITHUB}"><img src="{img}/badges/source.png" alt="Source code on GitHub" height="{BUTTON_HEIGHT}" /></a>')
 
     header("about", "About")
     a(f"<p>{e(ABOUT)}</p>")
