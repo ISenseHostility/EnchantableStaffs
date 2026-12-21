@@ -1,5 +1,6 @@
 package isensehostility.enchantable_staffs.client;
 
+import isensehostility.enchantable_staffs.charge.StaffStats;
 import isensehostility.enchantable_staffs.spell.Element;
 import isensehostility.enchantable_staffs.spell.SpellEnchantment;
 import isensehostility.enchantable_staffs.spell.SpellType;
@@ -14,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 /**
+ * What a staff adds (max charge, regeneration, spell cost and range) is always shown.
  * Hold Shift for elements, charge cost and modifier; hold Ctrl for the easter eggs.
  * A spell that costs more than the player's maximum charge always says so.
  */
@@ -22,6 +24,7 @@ final class StaffTooltips {
     }
 
     static void append(ItemStack stack, List<Component> tooltip, boolean showModifier) {
+        appendStats(stack, tooltip);
         SpellEnchantment spell = SpellEnchantment.getSpell(stack);
         StaffModifier modifier = showModifier ? StaffModifier.get(stack) : StaffModifier.NONE;
         if (spell == null && modifier == StaffModifier.NONE) {
@@ -30,7 +33,7 @@ final class StaffTooltips {
 
         SpellType type = spell == null ? null : spell.getType();
         Player player = Minecraft.getInstance().player;
-        int cost = type == null ? 0 : player != null ? ClientHooks.getSpellCost(player, type) : type.getBaseChargeCost();
+        int cost = type == null ? 0 : player != null ? ClientHooks.getSpellCost(player, stack, type) : StaffStats.reduceCost(type.getBaseChargeCost(), stack);
         int maxCharge = ClientHooks.getMaxCharge(); // 0 until the server has sent it
         Component tooExpensive = type != null && maxCharge > 0 && cost > maxCharge
                 ? Component.translatable("tooltip.enchantable_staffs.max_charge_too_low", cost, maxCharge).withStyle(ChatFormatting.RED)
@@ -64,5 +67,38 @@ final class StaffTooltips {
             tooltip.add(Component.translatable("tooltip.enchantable_staffs.modifier", modifier.getDisplayName())
                     .withStyle(ChatFormatting.WHITE, ChatFormatting.ITALIC));
         }
+    }
+
+    /** Like vanilla attribute lines: what the staff gives while carried, and to the spells it casts. */
+    private static void appendStats(ItemStack stack, List<Component> tooltip) {
+        if (StaffStats.tier(stack) == null) {
+            return;
+        }
+        int maxCharge = StaffStats.maxChargeBonus(stack);
+        int regeneration = StaffStats.regenerationBonus(stack);
+        if (maxCharge > 0 || regeneration > 0) {
+            tooltip.add(Component.translatable("tooltip.enchantable_staffs.when_carried").withStyle(ChatFormatting.GRAY));
+            if (maxCharge > 0) {
+                tooltip.add(stat("max_charge", maxCharge));
+            }
+            if (regeneration > 0) {
+                tooltip.add(stat("regeneration", regeneration));
+            }
+        }
+        int costReduction = StaffStats.costReduction(stack);
+        int range = StaffStats.rangeBonus(stack);
+        if (costReduction > 0 || range > 0) {
+            tooltip.add(Component.translatable("tooltip.enchantable_staffs.when_casting").withStyle(ChatFormatting.GRAY));
+            if (costReduction > 0) {
+                tooltip.add(stat("spell_cost", costReduction));
+            }
+            if (range > 0) {
+                tooltip.add(stat("spell_range", range));
+            }
+        }
+    }
+
+    private static Component stat(String name, int value) {
+        return Component.literal(" ").append(Component.translatable("tooltip.enchantable_staffs.stat." + name, value)).withStyle(ChatFormatting.BLUE);
     }
 }

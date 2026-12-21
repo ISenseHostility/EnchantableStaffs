@@ -1,5 +1,6 @@
 package isensehostility.enchantable_staffs;
 
+import isensehostility.enchantable_staffs.command.StaffCommands;
 import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.event.ModEvents;
 import isensehostility.enchantable_staffs.network.ModNetworking;
@@ -17,7 +18,7 @@ import org.slf4j.LoggerFactory;
 /**
  * Loader-independent entrypoint. Fabric, NeoForge and Forge call {@link #initialize(BalmRegistrars)} through Balm.
  * <p>
- * Spells are data-driven enchantments: they live in {@code data/enchantable_staffs/enchantment}.
+ * Spells and staff enchantments are data-driven enchantments: they live in {@code data/enchantable_staffs/enchantment}.
  */
 public final class EnchantableStaffs {
     public static final String MOD_ID = "enchantable_staffs";
@@ -35,6 +36,7 @@ public final class EnchantableStaffs {
         ModRecipes.initialize(registrars);
         ModNetworking.initialize(Balm.networking());
         ModEvents.initialize();
+        Balm.commands().register(StaffCommands::register);
     }
 
     public static Identifier id(String path) {

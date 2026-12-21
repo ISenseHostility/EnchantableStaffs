@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -27,11 +28,25 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 public class StaffItem extends Item implements SpellHolder {
+    private final StaffTier tier;
     private final int enchantability;
+    private final TagKey<Item> repairMaterials;
 
-    public StaffItem(Properties properties, int enchantability) {
+    public StaffItem(Properties properties, StaffTier tier, int enchantability, TagKey<Item> repairMaterials) {
         super(properties);
+        this.tier = tier;
         this.enchantability = enchantability;
+        this.repairMaterials = repairMaterials;
+    }
+
+    /** Max charge, regeneration and cost reduction this staff gives (see {@link StaffTier}). */
+    public StaffTier getTier() {
+        return tier;
+    }
+
+    @Override
+    public boolean isValidRepairItem(ItemStack stack, ItemStack repairCandidate) {
+        return repairCandidate.is(repairMaterials);
     }
 
     @Override
@@ -50,7 +65,7 @@ public class StaffItem extends Item implements SpellHolder {
 
         if (level.isClientSide) {
             // Prediction only, for the swing animation. The server decides.
-            boolean castable = type.isEnabled() && ClientHooks.getCharge() >= ClientHooks.getSpellCost(player, type);
+            boolean castable = type.isEnabled() && ClientHooks.getCharge() >= ClientHooks.getSpellCost(player, stack, type);
             return castable ? InteractionResultHolder.success(stack) : InteractionResultHolder.pass(stack);
         }
 
@@ -61,7 +76,7 @@ public class StaffItem extends Item implements SpellHolder {
             return InteractionResultHolder.fail(stack);
         }
 
-        int cost = ChargeManager.getSpellCost(player, type);
+        int cost = ChargeManager.getSpellCost(player, stack, type);
         int charge = ChargeManager.getCharge(player);
         if (charge < cost) {
             int max = ChargeManager.getMaxCharge(player);

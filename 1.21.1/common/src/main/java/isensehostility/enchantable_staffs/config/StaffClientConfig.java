@@ -1,0 +1,38 @@
+package isensehostility.enchantable_staffs.config;
+
+import isensehostility.enchantable_staffs.EnchantableStaffs;
+import net.blay09.mods.balm.api.config.reflection.Comment;
+import net.blay09.mods.balm.api.config.reflection.Config;
+
+/**
+ * Balm reflection config for this player only: written to config/enchantable_staffs-client.toml
+ * and never synced from the server.
+ */
+@Config(value = EnchantableStaffs.MOD_ID, type = "client")
+public class StaffClientConfig {
+
+    @Comment("The charge readout shown while you hold a staff.")
+    public Hud hud = new Hud();
+
+    public static class Hud {
+        @Comment("Where the charge readout goes. ABOVE_HOTBAR moves up for extra rows of hearts. Valid values: ABOVE_HOTBAR, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT")
+        public HudPosition position = HudPosition.ABOVE_HOTBAR;
+
+        @Comment("Moves the charge readout right by this many GUI pixels (negative: left).")
+        public int offsetX = 0;
+
+        @Comment("Moves the charge readout down by this many GUI pixels (negative: up).")
+        public int offsetY = 0;
+
+        @Comment("Marks on the charge bar what the spell on the staff in your hand costs.")
+        public boolean showSpellCost = true;
+    }
+
+    public enum HudPosition {
+        ABOVE_HOTBAR,
+        TOP_LEFT,
+        TOP_RIGHT,
+        BOTTOM_LEFT,
+        BOTTOM_RIGHT
+    }
+}

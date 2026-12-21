@@ -2,6 +2,28 @@
 
 The publish workflow uses the section whose heading matches `mod_version` as the release notes.
 
+## 3.3.0
+
+Charge progression, for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1. Better staffs and new staff enchantments raise the 200 charge limit, so every spell can be cast without potions.
+
+### New
+- Staffs have tiers. The best staff anywhere in your inventory raises your maximum charge (Reinforced Iron +100, Gold +100, Reinforced Gold +200, Netherite +400, Plated Netherite +500) and, from gold up, your charge regeneration (+25%, +50% for Plated Netherite). Spells cast with a gold or netherite staff cost 10% less (15% with Plated Netherite).
+- Four staff enchantments, up to level III, from enchanting tables, enchanted books and librarians. They go on staffs (not scrolls) next to the spell:
+  - **Capacity**: +100 maximum charge per level while the staff is in your inventory.
+  - **Attunement**: charge regenerates 25% faster per level while the staff is in your inventory.
+  - **Thrift**: spells cast with the staff cost 10% less per level. Tier and Thrift together take at most 50% off; Elemental Efficiency still comes on top.
+  - **Reach**: spells cast with the staff reach 20% further per level. This covers aimed spells (up to 100 blocks, or 50 for Bite and Turn Undead), breaths and rays, Garden Growth, and the area of Area Heal, Glow, Conversion and Evoker Fangs.
+- A Plated Netherite Staff with Capacity II, or a Netherite Staff with Capacity III, can cast every spell.
+- Staff tooltips list what the staff gives while carried and when casting, and the charge cost shown is the cost with that staff.
+- Staffs can be repaired in an anvil: iron ingots for iron staffs, gold ingots for gold staffs and netherite scrap for netherite staffs. The materials are in the `enchantable_staffs:repairs_iron_staffs`, `repairs_gold_staffs` and `repairs_netherite_staffs` item tags.
+- The charge bar marks what the held staff's spell costs: the part a cast would use, or the charge still missing.
+- A client config, `config/enchantable_staffs-client.toml`, sets where the charge HUD goes (above the hotbar, or a corner of the screen), moves it by an offset, and turns the cost mark off. Above the hotbar, it now moves up as far as extra rows of hearts need, not just one row for absorption.
+- `/staffs charge get [player]`, `/staffs charge set <players> <amount>` and `/staffs charge add <players> <amount>` (permission level 2). `get` returns the charge, for `/execute store`.
+
+### Changes
+- Casting a spell that costs more than your maximum charge now points to better staffs and Capacity as well as Charge Escalation.
+- The `maxCharge` and `chargeRegenPerTick` config values are now the base before staff bonuses.
+
 ## 3.2.0
 
 Fixes and balance changes for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.

@@ -2,7 +2,11 @@ package isensehostility.enchantable_staffs.client;
 
 import com.mojang.blaze3d.platform.Window;
 import isensehostility.enchantable_staffs.compat.ClientCompat;
+import isensehostility.enchantable_staffs.config.ModConfig;
+import isensehostility.enchantable_staffs.config.StaffClientConfig;
 import isensehostility.enchantable_staffs.item.StaffItem;
+import isensehostility.enchantable_staffs.spell.SpellEnchantments;
+import isensehostility.enchantable_staffs.spell.SpellType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -10,13 +14,19 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 
 /**
- * Charge readout above the hotbar while a staff is held: a label and a thin bar,
- * coloured red / yellow / green and aqua when full.
+ * Charge readout while a staff is held: a label and a thin bar, coloured red / yellow / green
+ * and aqua when full. The bar marks what the held staff's spell costs. Where it goes is up to
+ * the client config ({@link StaffClientConfig.Hud}).
  */
 public final class ChargeHud {
     private static final int BAR_WIDTH = 81;
+    /** Label (9 pixels), then the bar with its frame and the cost mark. */
+    private static final int HEIGHT = 14;
+    private static final int MARGIN = 4;
 
     private ChargeHud() {
     }
@@ -27,10 +37,12 @@ public final class ChargeHud {
         if (player == null || ClientCompat.isHudHidden(minecraft) || player.isSpectator()) {
             return;
         }
-        if (!(player.getMainHandItem().getItem() instanceof StaffItem) && !(player.getOffhandItem().getItem() instanceof StaffItem)) {
+        ItemStack staff = heldStaff(player);
+        if (staff == null) {
             return;
         }
 
+        StaffClientConfig.Hud config = ModConfig.client().hud;
         int charge = ClientHooks.getCharge();
         int max = Math.max(1, ClientHooks.getMaxCharge());
         ChatFormatting color = colorFor(charge, max);
@@ -38,20 +50,106 @@ public final class ChargeHud {
         Font font = minecraft.font;
         int width = window.getGuiScaledWidth();
         int height = window.getGuiScaledHeight();
-        int y = height - (player.isCreative() ? 64 : 78) - (player.getAbsorptionAmount() > 0 ? 10 : 0);
-
         Component label = Component.translatable("hud.enchantable_staffs.charge", charge, max).withStyle(color);
-        graphics.text(font, label, (width - font.width(label)) / 2, y - 9, 0xFFFFFFFF, true);
+        int blockWidth = Math.max(BAR_WIDTH, font.width(label));
 
-        int x = (width - BAR_WIDTH) / 2;
-        int barY = y + 1;
-        int filled = (int) ((long) BAR_WIDTH * Math.min(charge, max) / max);
+        StaffClientConfig.HudPosition position = config.position != null ? config.position : StaffClientConfig.HudPosition.ABOVE_HOTBAR;
+        int left;
+        int top;
+        switch (position) {
+            case TOP_LEFT -> {
+                left = MARGIN;
+                top = MARGIN;
+            }
+            case TOP_RIGHT -> {
+                left = width - MARGIN - blockWidth;
+                top = MARGIN;
+            }
+            case BOTTOM_LEFT -> {
+                left = MARGIN;
+                top = height - MARGIN - HEIGHT;
+            }
+            case BOTTOM_RIGHT -> {
+                left = width - MARGIN - blockWidth;
+                top = height - MARGIN - HEIGHT;
+            }
+            default -> {
+                left = (width - blockWidth) / 2;
+                top = aboveHotbarTop(player, height);
+            }
+        }
+        left += config.offsetX;
+        top += config.offsetY;
+
+        int labelX = align(position, left, blockWidth, font.width(label));
+        graphics.text(font, label, labelX, top, 0xFFFFFFFF, true);
+
+        int x = align(position, left, blockWidth, BAR_WIDTH);
+        int barY = top + 10;
+        int filled = scale(Math.min(charge, max), max);
         graphics.fill(x - 1, barY - 1, x + BAR_WIDTH + 1, barY + 3, 0xC0101020);
         graphics.fill(x, barY, x + BAR_WIDTH, barY + 2, 0xFF2A2A40);
         if (filled > 0) {
             int rgb = TextColor.fromLegacyFormat(color).getValue();
             graphics.fill(x, barY, x + filled, barY + 2, 0xFF000000 | rgb);
         }
+
+        SpellType type = SpellEnchantments.getSpell(staff);
+        if (config.showSpellCost && type != null) {
+            int cost = ClientHooks.getSpellCost(player, staff, type);
+            if (cost > 0 && cost <= max) {
+                int costX = scale(cost, max);
+                if (cost <= charge) {
+                    // The part of the charge this cast would use.
+                    graphics.fill(x + scale(Math.min(charge, max) - cost, max), barY, x + filled, barY + 2, 0x90FFFFFF);
+                } else {
+                    // The charge still missing.
+                    graphics.fill(x + filled, barY, x + costX, barY + 2, 0xFF6A2020);
+                }
+                graphics.fill(x + costX - 1, barY - 2, x + costX, barY + 4, cost <= charge ? 0xFFFFFFFF : 0xFFFF5555);
+            }
+        }
+    }
+
+    /** The staff in the main hand, else the off hand; one with a spell wins over one without. */
+    private static ItemStack heldStaff(LocalPlayer player) {
+        ItemStack main = player.getMainHandItem();
+        ItemStack off = player.getOffhandItem();
+        boolean mainStaff = main.getItem() instanceof StaffItem;
+        boolean offStaff = off.getItem() instanceof StaffItem;
+        if (mainStaff && (SpellEnchantments.hasSpell(main) || !offStaff)) {
+            return main;
+        }
+        return offStaff ? off : mainStaff ? main : null;
+    }
+
+    /**
+     * Top of the readout above the hotbar: above the action bar text, and higher when
+     * extra rows of hearts (health boost, absorption) would reach it.
+     */
+    private static int aboveHotbarTop(LocalPlayer player, int height) {
+        int barTop = height - 87;
+        if (player.isCreative()) {
+            return height - 73;
+        }
+        float maxHealth = Math.max(player.getMaxHealth(), player.getHealth());
+        int absorption = Mth.ceil(player.getAbsorptionAmount());
+        int rows = Mth.ceil((maxHealth + absorption) / 2.0F / 10.0F);
+        int rowShift = Math.max(10 - (rows - 2), 3);
+        int statusTop = height - 39 - (rows - 1) * rowShift - (player.getArmorValue() > 0 ? 10 : 0);
+        return Math.min(barTop, statusTop - 1 - HEIGHT);
+    }
+
+    private static int align(StaffClientConfig.HudPosition position, int left, int blockWidth, int width) {
+        return switch (position) {
+            case TOP_LEFT, BOTTOM_LEFT -> left;
+            case TOP_RIGHT, BOTTOM_RIGHT -> left + blockWidth - width;
+            default -> left + (blockWidth - width) / 2;
+        };
+    }
+
+    private static int scale(int value, int max) {
+        return (int) ((long) BAR_WIDTH * value / max);
     }
 
     static ChatFormatting colorFor(int charge, int max) {

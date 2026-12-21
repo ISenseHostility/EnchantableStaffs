@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "#enchantable_staffs:spells"
+    "#enchantable_staffs:spells",
+    "#enchantable_staffs:staff_enchantments"
   ]
 }

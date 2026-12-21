@@ -1,5 +1,6 @@
 package isensehostility.enchantable_staffs;
 
+import isensehostility.enchantable_staffs.command.StaffCommands;
 import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.event.ModEvents;
 import isensehostility.enchantable_staffs.network.ModNetworking;
@@ -32,6 +33,7 @@ public final class EnchantableStaffs {
         ModRecipes.initialize(Balm.getRecipes());
         ModNetworking.initialize(Balm.getNetworking());
         ModEvents.initialize(Balm.getEvents());
+        Balm.getCommands().register(StaffCommands::register);
     }
 
     public static ResourceLocation id(String path) {

@@ -11,6 +11,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.Map;
 import java.util.UUID;
@@ -28,6 +29,8 @@ public final class ChargeManager {
     private static final String CHARGE = "charge";
     private static final String ESCALATION = "escalation_level";
     private static final String EFFICIENT_ELEMENT = "efficient_element";
+    /** Hundredths of a charge point earned by regeneration bonuses but not paid out yet. */
+    private static final String REGEN_PROGRESS = "regen_progress";
 
     private static final Map<UUID, int[]> LAST_SENT = new ConcurrentHashMap<>();
 
@@ -58,9 +61,12 @@ public final class ChargeManager {
         return getCharge(player) >= getMaxCharge(player);
     }
 
-    /** Base maximum, scaled by Charge Breakdown (takes priority) or Charge Escalation. */
+    /**
+     * Base maximum plus the best staff bonus in the inventory (tier and Capacity), scaled by
+     * Charge Breakdown (takes priority) or Charge Escalation.
+     */
     public static int getMaxCharge(Player player) {
-        int base = Math.max(1, ModConfig.get().maxCharge);
+        int base = Math.max(1, ModConfig.get().maxCharge) + StaffStats.maxChargeBonus(player);
         MobEffectInstance breakdown = player.getEffect(ModEffects.CHARGE_BREAKDOWN);
         if (breakdown != null) {
             return Math.max(1, (int) (base * 1.5D / (breakdown.getAmplifier() + 2)));
@@ -82,11 +88,12 @@ public final class ChargeManager {
     }
 
     /**
-     * Charge a spell costs this player: Elemental Efficiency takes 15% off per
-     * level, but only for spells of the chosen element.
+     * Charge a spell costs this player when cast with {@code staff}: the staff's tier and Thrift
+     * take their share off first, then Elemental Efficiency takes 15% off per level, but only for
+     * spells of the chosen element.
      */
-    public static int getSpellCost(Player player, SpellType type, Element efficientElement) {
-        int cost = type.getBaseChargeCost();
+    public static int getSpellCost(Player player, ItemStack staff, SpellType type, Element efficientElement) {
+        int cost = StaffStats.reduceCost(type.getBaseChargeCost(), staff);
         MobEffectInstance efficiency = player.getEffect(ModEffects.ELEMENTAL_EFFICIENCY);
         if (efficiency != null && efficientElement != null && type.hasElement(efficientElement)) {
             int reductionPercent = 15 * (efficiency.getAmplifier() + 1);
@@ -95,8 +102,8 @@ public final class ChargeManager {
         return cost;
     }
 
-    public static int getSpellCost(Player player, SpellType type) {
-        return getSpellCost(player, type, getEfficientElement(player));
+    public static int getSpellCost(Player player, ItemStack staff, SpellType type) {
+        return getSpellCost(player, staff, type, getEfficientElement(player));
     }
 
     public static boolean tryConsume(ServerPlayer player, int cost) {
@@ -126,7 +133,12 @@ public final class ChargeManager {
         int max = getMaxCharge(player);
         int charge = data.getInt(CHARGE);
         if (charge < max) {
-            charge = Math.min(max, charge + Math.max(0, ModConfig.get().chargeRegenPerTick) + ModifierLogic.passiveBonus(player));
+            int regen = Math.max(0, ModConfig.get().chargeRegenPerTick) + ModifierLogic.passiveBonus(player);
+            // Staff bonuses are percentages of the normal rate: keep the fraction for the next tick.
+            int progress = data.getInt(REGEN_PROGRESS) + regen * StaffStats.regenerationBonus(player);
+            regen += progress / 100;
+            data.putInt(REGEN_PROGRESS, progress % 100);
+            charge = Math.min(max, charge + regen);
         } else if (charge > max) {
             charge = max;
         }

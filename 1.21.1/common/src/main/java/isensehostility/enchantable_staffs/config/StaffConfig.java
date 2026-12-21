@@ -18,10 +18,10 @@ import java.util.List;
 public class StaffConfig {
 
     @Synced
-    @Comment("Maximum charge a player has without any charge effects.")
+    @Comment("Maximum charge a player has without staffs or charge effects. The best staff in the inventory adds to it (tier and Capacity).")
     public int maxCharge = 200;
 
-    @Comment("Charge a player regains every tick (20 ticks = 1 second).")
+    @Comment("Charge a player regains every tick (20 ticks = 1 second), before staff bonuses.")
     public int chargeRegenPerTick = 1;
 
     @Comment("Whether the charge potions (Escalation, Breakdown, Insertion, Sickness) can be brewed.")

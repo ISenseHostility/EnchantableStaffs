@@ -18,12 +18,13 @@ Enchantable Staffs adds magic staffs that cast spells. Spells are enchantments: 
 1. Craft an **Iron Staff** and upgrade it as you progress.
 2. Enchant it at an **enchanting table**, or combine it with an enchanted book or scroll in an **anvil**.
 3. **Right-click** to cast. The spell's charge cost is shown in the tooltip; hold **Shift** for details.
-4. A staff holds **one spell**, but keeps Unbreaking and Mending alongside it.
+4. A staff holds **one spell**, but keeps Unbreaking, Mending and the staff enchantments alongside it.
 
 <p align="center"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/features.png" alt="Features" width="860"></p>
 
-<img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/staff.png" width="32" height="32" align="top" alt=""> **6 staffs** from iron to plated netherite, each with its own durability and enchantability.  
+<img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/staff.png" width="32" height="32" align="top" alt=""> **6 staffs** from iron to plated netherite: better staffs raise your maximum charge, refill it faster and make spells cheaper.  
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/book.png" width="32" height="32" align="top" alt=""> **36 spells** as enchantments: fireballs, lightning, healing, warping, summons, spectral wings and more.  
+<img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/book.png" width="32" height="32" align="top" alt=""> **4 staff enchantments**: Capacity, Attunement, Thrift and Reach.  
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> **Charge magic**: every spell costs charge, which regenerates over time and shows on your HUD.  
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/scroll.png" width="32" height="32" align="top" alt=""> **Scrolls** carry a spell and put it on any staff in an anvil for a flat 10 levels.  
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gem.png" width="32" height="32" align="top" alt=""> **Staff modifiers** from the smithing table that change how a staff gathers charge.  
@@ -33,14 +34,16 @@ Enchantable Staffs adds magic staffs that cast spells. Spells are enchantments: 
 
 <p align="center"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/staffs.png" alt="Staffs" width="860"></p>
 
-| Staff | Durability | Enchantability | How to get it |
-|---|:---:|:---:|---|
-| **Iron Staff** | 80 | 14 | 3 iron ingots + redstone (crafting table) |
-| **Reinforced Iron Staff** | 140 | 12 | Iron Staff + 3 iron ingots + an emerald |
-| **Gold Staff** | 120 | 25 | Iron Staff + gold block (smithing table, no template) |
-| **Reinforced Gold Staff** | 180 | 22 | Gold Staff + 3 gold ingots + a diamond |
-| **Netherite Staff** | 260 | 15 | Gold Staff + netherite ingot (smithing table, no template). Fire resistant |
-| **Plated Netherite Staff** | 280 | 20 | Netherite Staff ringed by 4 gold ingots and 4 gold nuggets. Fire resistant |
+| Staff | Durability | Enchantability | Max charge | Regeneration | Spell cost | How to get it |
+|---|:---:|:---:|:---:|:---:|:---:|---|
+| **Iron Staff** | 80 | 14 | - | - | - | 3 iron ingots + redstone (crafting table) |
+| **Reinforced Iron Staff** | 140 | 12 | +100 | - | - | Iron Staff + 3 iron ingots + an emerald |
+| **Gold Staff** | 120 | 25 | +100 | +25% | -10% | Iron Staff + gold block (smithing table, no template) |
+| **Reinforced Gold Staff** | 180 | 22 | +200 | +25% | -10% | Gold Staff + 3 gold ingots + a diamond |
+| **Netherite Staff** | 260 | 15 | +400 | +25% | -10% | Gold Staff + netherite ingot (smithing table, no template). Fire resistant |
+| **Plated Netherite Staff** | 280 | 20 | +500 | +50% | -15% | Netherite Staff ringed by 4 gold ingots and 4 gold nuggets. Fire resistant |
+
+The best staff anywhere in your inventory raises your maximum charge and regeneration (staffs don't add up: the best one counts). The spell cost reduction applies to the spells a staff casts. Repair staffs in an anvil with iron ingots (iron staffs), gold ingots (gold staffs) or netherite scrap (netherite staffs).
 
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/scroll.png" width="32" height="32" align="top" alt=""> **Scroll**: 4 paper, 4 gold ingots and a Glowing Quill. Enchant it like a book.  
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/book.png" width="32" height="32" align="top" alt=""> **Glowing Quill**: a feather and a glow ink sac.  
@@ -88,6 +91,15 @@ Spells can be found in enchanting tables, on enchanted books (loot and librarian
 | **Weather Alteration** | I | 100 | Water / Lightning / Fire | Changes the weather from what it is now to clear, rain or thunder. Only works under the open sky of the Overworld. |
 | **Wither Skull** | I | 150 | Undead | Shoots a wither skull. Sneak to shoot a dangerous blue skull. |
 
+**Staff enchantments** go on staffs (not scrolls) next to the spell, up to level III, and come from the same places as other enchantments: enchanting tables, enchanted books and the anvil.
+
+| Enchantment | Max | Effect |
+|---|:---:|---|
+| **Capacity** | III | +100 maximum charge per level while the staff is anywhere in your inventory. |
+| **Attunement** | III | Charge regenerates 25% faster per level while the staff is anywhere in your inventory. |
+| **Thrift** | III | Spells cast with the staff cost 10% less charge per level. The staff takes at most 50% off in total. |
+| **Reach** | III | Spells cast with the staff reach 20% further per level: aimed spells, breaths and rays, Garden Growth, and the area of Area Heal, Glow, Conversion and Evoker Fangs. |
+
 <p align="center"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/modifiers.png" alt="Modifiers" width="860"></p>
 
 Combine a staff with a material in a **smithing table** (no template needed) to give it a modifier. A staff has one modifier at a time; its spell, enchantments and name are kept.
@@ -102,10 +114,10 @@ Combine a staff with a material in a **smithing table** (no template needed) to 
 
 <p align="center"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/charge.png" alt="Charge" width="860"></p>
 
-<img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> You start with **200 charge** and regain **1 charge per tick** (20 per second).  
-<img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> Your charge is shown above the hotbar while you hold a staff.  
+<img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> You start with **200 maximum charge** and regain **1 charge per tick** (20 per second). Better staffs and Capacity raise the maximum: a Plated Netherite Staff with Capacity III gives 1000, enough for every spell.  
+<img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> Your charge is shown above the hotbar while you hold a staff, and the bar marks what its spell costs.  
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> After a cast, all your staffs share a short cooldown.  
-<img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> **Elemental Efficiency** makes spells of one element 15% cheaper per level for a minute.  
+<img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> **Elemental Efficiency** makes spells of one element 15% cheaper per level for a minute, on top of what the staff takes off.  
 
 <p align="center"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/potions.png" alt="Potions" width="860"></p>
 
@@ -127,6 +139,10 @@ The config lives in `config/enchantable_staffs-common.toml` (`config/enchantable
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" align="top" alt=""> Switch any spell off: it leaves enchanting tables, loot and trades and can no longer be cast  
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" align="top" alt=""> Whether destructive spells can break blocks  
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" align="top" alt=""> Charge values for the Greed modifier, and which elements Elemental Efficiency can pick  
+
+Each player also has `config/enchantable_staffs-client.toml` for the charge HUD: where it goes (above the hotbar, which moves up for extra hearts, or a corner of the screen), an offset, and whether the bar marks the spell cost.
+
+Operators (permission level 2) can read and change charge with `/staffs charge get [player]`, `/staffs charge set <players> <amount>` and `/staffs charge add <players> <amount>`.
 
 <p align="center"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/compatibility.png" alt="Compatibility" width="860"></p>
 

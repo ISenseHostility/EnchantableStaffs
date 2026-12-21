@@ -94,9 +94,9 @@ public final class Spells {
 
     static boolean teleport(SpellContext c) {
         ServerPlayer player = c.player();
-        BlockHitResult hit = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, TARGET_RANGE);
+        BlockHitResult hit = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, c.range(TARGET_RANGE));
         if (!ModUtils.hitBlock(hit)) {
-            return fail(c, Reason.NO_BLOCK, TARGET_RANGE);
+            return fail(c, Reason.NO_BLOCK, Mth.floor(c.range(TARGET_RANGE)));
         }
         BlockPos target = hit.getBlockPos().relative(hit.getDirection());
         Vec3 destination = findStandingSpot(c.level(), player, target);
@@ -149,7 +149,7 @@ public final class Spells {
 
     static boolean createWater(SpellContext c) {
         if (c.level().dimensionType().ultraWarm()) {
-            BlockHitResult hit = ModUtils.rayTrace(c.level(), c.player(), ClipContext.Fluid.NONE, TARGET_RANGE);
+            BlockHitResult hit = ModUtils.rayTrace(c.level(), c.player(), ClipContext.Fluid.NONE, c.range(TARGET_RANGE));
             Vec3 at = hit.getLocation();
             c.level().playSound(null, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, c.player().getSoundSource(), 0.5F, 2.6F);
             c.level().sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 8, 0.3D, 0.3D, 0.3D, 0.0D);
@@ -165,9 +165,9 @@ public final class Spells {
     private static boolean placeFluid(SpellContext c, FlowingFluid fluid, ParticleOptions particle) {
         ServerLevel level = c.level();
         ServerPlayer player = c.player();
-        BlockHitResult hit = ModUtils.rayTrace(level, player, ClipContext.Fluid.SOURCE_ONLY, TARGET_RANGE);
+        BlockHitResult hit = ModUtils.rayTrace(level, player, ClipContext.Fluid.SOURCE_ONLY, c.range(TARGET_RANGE));
         if (!ModUtils.hitBlock(hit)) {
-            return fail(c, Reason.NO_BLOCK, TARGET_RANGE);
+            return fail(c, Reason.NO_BLOCK, Mth.floor(c.range(TARGET_RANGE)));
         }
 
         BlockPos clicked = hit.getBlockPos();
@@ -219,7 +219,7 @@ public final class Spells {
     static boolean gardenGrowth(SpellContext c) {
         ServerLevel level = c.level();
         ServerPlayer player = c.player();
-        double range = player.blockInteractionRange();
+        double range = c.range(player.blockInteractionRange());
         BlockHitResult hit = ModUtils.rayTrace(level, player, ClipContext.Fluid.NONE, range);
         if (!ModUtils.hitBlock(hit)) {
             return fail(c, Reason.NO_BLOCK, Mth.floor(range));
@@ -249,9 +249,9 @@ public final class Spells {
     // ---------------------------------------------------------------- attacks
 
     static boolean lightningBolt(SpellContext c) {
-        BlockHitResult hit = ModUtils.rayTrace(c.level(), c.player(), ClipContext.Fluid.NONE, TARGET_RANGE);
+        BlockHitResult hit = ModUtils.rayTrace(c.level(), c.player(), ClipContext.Fluid.NONE, c.range(TARGET_RANGE));
         if (!ModUtils.hitBlock(hit)) {
-            return fail(c, Reason.NO_BLOCK, TARGET_RANGE);
+            return fail(c, Reason.NO_BLOCK, Mth.floor(c.range(TARGET_RANGE)));
         }
         BlockPos pos = hit.getBlockPos().relative(hit.getDirection());
         summonLightning(c, Vec3.atBottomCenterOf(pos));
@@ -317,9 +317,9 @@ public final class Spells {
     }
 
     static boolean explosion(SpellContext c) {
-        BlockHitResult hit = ModUtils.rayTrace(c.level(), c.player(), ClipContext.Fluid.NONE, TARGET_RANGE);
+        BlockHitResult hit = ModUtils.rayTrace(c.level(), c.player(), ClipContext.Fluid.NONE, c.range(TARGET_RANGE));
         if (!ModUtils.hitBlock(hit)) {
-            return fail(c, Reason.NO_BLOCK, TARGET_RANGE);
+            return fail(c, Reason.NO_BLOCK, Mth.floor(c.range(TARGET_RANGE)));
         }
         BlockPos at = hit.getBlockPos().relative(hit.getDirection());
         Vec3 pos = Vec3.atCenterOf(at);
@@ -381,9 +381,9 @@ public final class Spells {
         return true;
     }
 
-    /** Draws the breath and returns everything it touches, excluding the caster, each entity once. */
+    /** Draws the breath ({@code range} blocks, more with Reach) and returns everything it touches, excluding the caster, each entity once. */
     private static List<LivingEntity> breath(SpellContext c, double range, ParticleOptions particle) {
-        List<Vec3> line = ModUtils.lineOfSight(c.player(), range);
+        List<Vec3> line = ModUtils.lineOfSight(c.player(), c.range(range));
         for (Vec3 point : line) {
             c.level().sendParticles(particle, point.x, point.y, point.z, 8, 0.3D, 0.3D, 0.3D, 0.02D);
         }
@@ -398,7 +398,7 @@ public final class Spells {
 
     static boolean turnUndead(SpellContext c) {
         ServerPlayer player = c.player();
-        Vec3 center = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, SHORT_TARGET_RANGE).getLocation();
+        Vec3 center = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, c.range(SHORT_TARGET_RANGE)).getLocation();
         DamageSource source = c.level().damageSources().indirectMagic(player, player);
         boolean hit = false;
         for (LivingEntity entity : c.level().getEntitiesOfClass(LivingEntity.class, ModUtils.box(center, 5),
@@ -438,7 +438,7 @@ public final class Spells {
 
     static boolean areaHeal(SpellContext c) {
         boolean healed = false;
-        for (LivingEntity entity : c.level().getEntitiesOfClass(LivingEntity.class, ModUtils.box(c.player().position(), 15))) {
+        for (LivingEntity entity : c.level().getEntitiesOfClass(LivingEntity.class, ModUtils.box(c.player().position(), c.range(15)))) {
             if (entity.isAlive() && entity.getHealth() < entity.getMaxHealth()) {
                 entity.heal(4.0F);
                 ModUtils.particlesAtEyes(c.level(), ParticleTypes.HAPPY_VILLAGER, entity);
@@ -483,7 +483,7 @@ public final class Spells {
 
     static boolean glow(SpellContext c) {
         ServerPlayer player = c.player();
-        List<LivingEntity> entities = c.level().getEntitiesOfClass(LivingEntity.class, ModUtils.box(player.position(), 30),
+        List<LivingEntity> entities = c.level().getEntitiesOfClass(LivingEntity.class, ModUtils.box(player.position(), c.range(30)),
                 e -> !SpellTargets.isProtected(player, e));
         if (entities.isEmpty()) {
             return fail(c, Reason.NO_CREATURES);
@@ -622,9 +622,9 @@ public final class Spells {
         if (c.level().getDifficulty() == Difficulty.PEACEFUL) {
             return fail(c, Reason.PEACEFUL); // the monster would vanish on its first tick
         }
-        BlockHitResult hit = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, TARGET_RANGE);
+        BlockHitResult hit = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, c.range(TARGET_RANGE));
         if (!ModUtils.hitBlock(hit)) {
-            return fail(c, Reason.NO_BLOCK, TARGET_RANGE);
+            return fail(c, Reason.NO_BLOCK, Mth.floor(c.range(TARGET_RANGE)));
         }
         BlockPos pos = hit.getBlockPos().relative(hit.getDirection());
         EntityType<? extends Monster> type = switch (player.getRandom().nextInt(5)) {
@@ -673,7 +673,7 @@ public final class Spells {
     static boolean conversion(SpellContext c) {
         ServerPlayer player = c.player();
         boolean converted = false;
-        for (Monster monster : c.level().getEntitiesOfClass(Monster.class, ModUtils.box(player.position(), 30),
+        for (Monster monster : c.level().getEntitiesOfClass(Monster.class, ModUtils.box(player.position(), c.range(30)),
                 m -> m.isAlive() && m.getType().is(EntityTypeTags.UNDEAD) && m.canUsePortal(false) && !FriendlyMobs.isFriendly(m))) {
             if (FriendlyMobs.makeFriendly(monster)) {
                 ModUtils.particlesAtEyes(c.level(), ParticleTypes.SOUL, monster);
@@ -690,9 +690,9 @@ public final class Spells {
 
     static boolean bite(SpellContext c) {
         ServerPlayer player = c.player();
-        BlockHitResult hit = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, SHORT_TARGET_RANGE);
+        BlockHitResult hit = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, c.range(SHORT_TARGET_RANGE));
         if (!ModUtils.hitBlock(hit)) {
-            return fail(c, Reason.NO_BLOCK, SHORT_TARGET_RANGE);
+            return fail(c, Reason.NO_BLOCK, Mth.floor(c.range(SHORT_TARGET_RANGE)));
         }
         Vec3 pos = hit.getLocation();
         c.level().addFreshEntity(new EvokerFangs(c.level(), pos.x, pos.y, pos.z, player.getYRot() * Mth.DEG_TO_RAD, 0, player));
@@ -715,10 +715,10 @@ public final class Spells {
         return true;
     }
 
-    /** Fangs towards (or around) the nearest creature within 10 blocks, like an evoker. Monsters come first. */
+    /** Fangs towards (or around) the nearest creature within 10 blocks (more with Reach), like an evoker. Monsters come first. */
     static boolean evokerFangs(SpellContext c) {
         ServerPlayer player = c.player();
-        List<LivingEntity> candidates = c.level().getEntitiesOfClass(LivingEntity.class, ModUtils.box(player.position(), 10),
+        List<LivingEntity> candidates = c.level().getEntitiesOfClass(LivingEntity.class, ModUtils.box(player.position(), c.range(10)),
                 e -> !SpellTargets.isProtected(player, e));
         List<LivingEntity> monsters = candidates.stream().filter(e -> e instanceof Enemy).toList();
         LivingEntity target = c.level().getNearestEntity(monsters, TargetingConditions.forCombat(), player, player.getX(), player.getY(), player.getZ());

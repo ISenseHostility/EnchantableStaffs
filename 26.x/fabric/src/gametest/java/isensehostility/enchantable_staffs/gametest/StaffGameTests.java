@@ -1,6 +1,7 @@
 package isensehostility.enchantable_staffs.gametest;
 
 import isensehostility.enchantable_staffs.charge.ChargeManager;
+import isensehostility.enchantable_staffs.charge.StaffEnchantment;
 import isensehostility.enchantable_staffs.compat.Compat;
 import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.config.StaffConfig;
@@ -90,6 +91,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import isensehostility.enchantable_staffs.spell.Element;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -396,7 +401,7 @@ public class StaffGameTests {
         cornerWalls(helper);
         ServerPlayer player = teleportCaster(helper, staff(helper, SpellType.TELEPORT));
         int before = ChargeManager.getCharge(player);
-        int cost = ChargeManager.getSpellCost(player, SpellType.TELEPORT);
+        int cost = ChargeManager.getSpellCost(player, player.getMainHandItem(), SpellType.TELEPORT);
 
         InteractionResult result = player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         check(result.consumesAction(), "teleport next to walls should succeed, got " + result);
@@ -435,7 +440,7 @@ public class StaffGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, staff);
         player.setHealth(10.0F);
 
-        int cost = ChargeManager.getSpellCost(player, SpellType.HEAL);
+        int cost = ChargeManager.getSpellCost(player, staff, SpellType.HEAL);
         ChargeManager.setCharge(player, cost - 1);
         InteractionResult denied = staff.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         check(denied instanceof InteractionResult.Fail, "cast without enough charge must fail, got " + denied);
@@ -560,7 +565,7 @@ public class StaffGameTests {
         zombie.setNoAi(true);
 
         int before = ChargeManager.getCharge(player);
-        int cost = ChargeManager.getSpellCost(player, SpellType.DRAGON_BREATH);
+        int cost = ChargeManager.getSpellCost(player, staff, SpellType.DRAGON_BREATH);
         check(staff.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction(), "dragon breath should hit the zombie");
         check(ChargeManager.getCharge(player) == before - cost,
                 "Envy must not refund charge for spell damage: expected " + (before - cost) + ", got " + ChargeManager.getCharge(player));
@@ -768,6 +773,18 @@ public class StaffGameTests {
             check(lang.has(reason.getTranslationKey()), "missing translation " + reason.getTranslationKey());
         }
         check(lang.has("tooltip.enchantable_staffs.max_charge_too_low"), "missing the max charge tooltip");
+        for (String key : List.of("tooltip.enchantable_staffs.when_carried", "tooltip.enchantable_staffs.when_casting",
+                "tooltip.enchantable_staffs.stat.max_charge", "tooltip.enchantable_staffs.stat.regeneration",
+                "tooltip.enchantable_staffs.stat.spell_cost", "tooltip.enchantable_staffs.stat.spell_range",
+                "commands.enchantable_staffs.charge.get", "commands.enchantable_staffs.charge.set.single",
+                "commands.enchantable_staffs.charge.set.multiple", "commands.enchantable_staffs.charge.add.single",
+                "commands.enchantable_staffs.charge.add.multiple")) {
+            check(lang.has(key), "missing translation " + key);
+        }
+        for (StaffEnchantment enchantment : StaffEnchantment.values()) {
+            check(lang.has("enchantment.enchantable_staffs." + enchantment.getId()), "missing translation for " + enchantment.getId());
+            check(lang.has("enchantment.enchantable_staffs." + enchantment.getId() + ".desc"), "missing description for " + enchantment.getId());
+        }
         helper.succeed();
     }
 
@@ -831,6 +848,213 @@ public class StaffGameTests {
         return count;
     }
 
+    // ------------------------------------------------------------------ 3.3.0 staff tiers and enchantments
+
+    @GameTest
+    public void bestCarriedStaffRaisesMaxCharge(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0.0F);
+        int base = ModConfig.get().maxCharge;
+        check(ChargeManager.getMaxCharge(player) == base, "without a staff the maximum is the config value");
+
+        player.getInventory().setItem(9, new ItemStack(ModItems.IRON_STAFF.asItem()));
+        check(ChargeManager.getMaxCharge(player) == base, "the iron staff adds nothing");
+        player.getInventory().setItem(10, new ItemStack(ModItems.REINFORCED_IRON_STAFF.asItem()));
+        check(ChargeManager.getMaxCharge(player) == base + 100, "a reinforced iron staff in the inventory adds 100, got " + ChargeManager.getMaxCharge(player));
+
+        ItemStack plated = new ItemStack(ModItems.PLATED_NETHERITE_STAFF.asItem());
+        player.getInventory().setItem(11, plated);
+        check(ChargeManager.getMaxCharge(player) == base + 500, "only the best staff counts, got " + ChargeManager.getMaxCharge(player));
+        plated.enchant(ench(helper, StaffEnchantment.CAPACITY.getKey()), 3);
+        check(ChargeManager.getMaxCharge(player) == base + 800, "Capacity III adds 300, got " + ChargeManager.getMaxCharge(player));
+
+        player.addEffect(new MobEffectInstance(ModEffects.CHARGE_ESCALATION, 200, 0));
+        check(ChargeManager.getMaxCharge(player) == (base + 800) * 2, "Charge Escalation doubles the whole maximum");
+        player.removeEffect(ModEffects.CHARGE_ESCALATION);
+
+        player.getInventory().setItem(11, ItemStack.EMPTY);
+        check(ChargeManager.getMaxCharge(player) == base + 100, "the bonus leaves with the staff");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void staffsSpeedUpRegeneration(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0.0F);
+        ItemStack gold = new ItemStack(ModItems.GOLD_STAFF.asItem());
+        player.getInventory().setItem(9, gold);
+        ChargeManager.setCharge(player, 0);
+        for (int i = 0; i < 20; i++) {
+            ChargeManager.tick(player);
+        }
+        check(ChargeManager.getCharge(player) == 25, "a gold staff regenerates 25% faster: expected 25 after 20 ticks, got " + ChargeManager.getCharge(player));
+
+        gold.enchant(ench(helper, StaffEnchantment.ATTUNEMENT.getKey()), 3);
+        ChargeManager.setCharge(player, 0);
+        for (int i = 0; i < 20; i++) {
+            ChargeManager.tick(player);
+        }
+        check(ChargeManager.getCharge(player) == 40, "gold staff with Attunement III regenerates twice as fast: expected 40, got " + ChargeManager.getCharge(player));
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void staffsLowerSpellCosts(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0.0F);
+        SpellType type = SpellType.CRITICAL;
+        int base = type.getBaseChargeCost();
+        check(ChargeManager.getSpellCost(player, new ItemStack(ModItems.IRON_STAFF.asItem()), type) == base, "the iron staff takes nothing off");
+        check(ChargeManager.getSpellCost(player, new ItemStack(ModItems.GOLD_STAFF.asItem()), type) == base * 90 / 100, "gold staffs take 10% off");
+        ItemStack plated = new ItemStack(ModItems.PLATED_NETHERITE_STAFF.asItem());
+        check(ChargeManager.getSpellCost(player, plated, type) == base * 85 / 100, "plated netherite takes 15% off");
+        plated.enchant(ench(helper, StaffEnchantment.THRIFT.getKey()), 3);
+        check(ChargeManager.getSpellCost(player, plated, type) == base * 55 / 100, "Thrift III takes another 30% off, got " + ChargeManager.getSpellCost(player, plated, type));
+        ItemStack overleveled = new ItemStack(ModItems.PLATED_NETHERITE_STAFF.asItem());
+        overleveled.enchant(ench(helper, StaffEnchantment.THRIFT.getKey()), 10);
+        check(ChargeManager.getSpellCost(player, overleveled, type) == base / 2, "the staff takes at most half off");
+        check(ChargeManager.getSpellCost(player, new ItemStack(ModItems.SCROLL.asItem()), type) == base, "a scroll is no staff");
+
+        // Elemental Efficiency comes on top.
+        ChargeManager.setEfficientElement(player, Element.PURE);
+        player.addEffect(new MobEffectInstance(ModEffects.ELEMENTAL_EFFICIENCY, 200, 1));
+        int healCost = ChargeManager.getSpellCost(player, new ItemStack(ModItems.GOLD_STAFF.asItem()), SpellType.CURE_ILLNESS);
+        int expected = SpellType.CURE_ILLNESS.getBaseChargeCost() * 90 / 100 * 70 / 100;
+        check(healCost == expected, "expected " + expected + " with a gold staff and Elemental Efficiency II, got " + healCost);
+        discard(player);
+        helper.succeed();
+    }
+
+    /** The point of the tiers: no spell is out of reach for good, even without potions. */
+    @GameTest
+    public void topStaffsCastEverySpell(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0.0F);
+        ItemStack plated = new ItemStack(ModItems.PLATED_NETHERITE_STAFF.asItem());
+        plated.enchant(ench(helper, StaffEnchantment.CAPACITY.getKey()), 2);
+        ItemStack netherite = new ItemStack(ModItems.NETHERITE_STAFF.asItem());
+        netherite.enchant(ench(helper, StaffEnchantment.CAPACITY.getKey()), 3);
+        for (ItemStack staff : List.of(plated, netherite)) {
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+            int max = ChargeManager.getMaxCharge(player);
+            for (SpellType type : SpellType.values()) {
+                int cost = ChargeManager.getSpellCost(player, staff, type);
+                check(cost <= max, type.getId() + " costs " + cost + " but " + staff.getHoverName().getString() + " only gives " + max);
+            }
+        }
+        player.getInventory().clearContent();
+        ItemStack iron = new ItemStack(ModItems.IRON_STAFF.asItem());
+        player.setItemInHand(InteractionHand.MAIN_HAND, iron);
+        check(ChargeManager.getSpellCost(player, iron, SpellType.WARP) > ChargeManager.getMaxCharge(player), "an iron staff alone can't cast Warp");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void reachExtendsSpellRange(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0.0F);
+        ItemStack staff = staff(helper, SpellType.TELEPORT);
+        SpellContext context = new SpellContext(helper.getLevel(), player, staff, InteractionHand.MAIN_HAND, 1);
+        check(context.range(100) == 100, "no Reach, no change");
+        staff.enchant(ench(helper, StaffEnchantment.REACH.getKey()), 3);
+        check(Math.abs(context.range(100) - 160) < 1.0E-6, "Reach III adds 60%, got " + context.range(100));
+        check(new SpellContext(helper.getLevel(), player, new ItemStack(ModItems.SCROLL.asItem()), InteractionHand.MAIN_HAND, 1).range(8) == 8,
+                "only staffs have Reach");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void staffEnchantmentsGoWithSpells(GameTestHelper helper) {
+        Holder<Enchantment> fireball = ench(helper, SpellType.FIREBALL.getKey());
+        for (StaffEnchantment staffEnchantment : StaffEnchantment.values()) {
+            Holder<Enchantment> enchantment = ench(helper, staffEnchantment.getKey());
+            check(enchantment.value().canEnchant(new ItemStack(ModItems.IRON_STAFF.asItem())), staffEnchantment.getId() + " must go on staffs");
+            check(!enchantment.value().canEnchant(new ItemStack(ModItems.SCROLL.asItem())), staffEnchantment.getId() + " must not go on scrolls");
+            check(!enchantment.value().canEnchant(new ItemStack(Items.DIAMOND_SWORD)), staffEnchantment.getId() + " must not go on swords");
+            check(Enchantment.areCompatible(enchantment, fireball), staffEnchantment.getId() + " must work alongside a spell");
+            check(enchantment.is(EnchantmentTags.IN_ENCHANTING_TABLE) && enchantment.is(EnchantmentTags.TRADEABLE)
+                    && enchantment.is(EnchantmentTags.ON_RANDOM_LOOT), staffEnchantment.getId() + " must be obtainable like other enchantments");
+            check(SpellType.of(enchantment) == null && SpellType.of(enchantment.value()) == null, staffEnchantment.getId() + " is not a spell");
+        }
+
+        ItemStack staff = new ItemStack(ModItems.IRON_STAFF.asItem());
+        staff.enchant(ench(helper, StaffEnchantment.CAPACITY.getKey()), 2);
+        ItemStack scroll = new ItemStack(ModItems.SCROLL.asItem());
+        scroll.enchant(fireball, 2);
+        ItemStack result = ScrollApplication.apply(staff, scroll);
+        check(SpellEnchantments.getSpell(result) == SpellType.FIREBALL, "a staff with Capacity should still take a spell");
+        check(StaffEnchantment.CAPACITY.getLevel(result) == 2, "Capacity lost when the spell went on");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void staffsRepairWithMaterials(GameTestHelper helper) {
+        ItemStack iron = new ItemStack(Items.IRON_INGOT);
+        ItemStack gold = new ItemStack(Items.GOLD_INGOT);
+        ItemStack scrap = new ItemStack(Items.NETHERITE_SCRAP);
+        check(new ItemStack(ModItems.IRON_STAFF.asItem()).isValidRepairItem(iron), "iron staffs repair with iron");
+        check(new ItemStack(ModItems.REINFORCED_IRON_STAFF.asItem()).isValidRepairItem(iron), "reinforced iron staffs repair with iron");
+        check(!new ItemStack(ModItems.IRON_STAFF.asItem()).isValidRepairItem(gold), "iron staffs don't repair with gold");
+        check(new ItemStack(ModItems.GOLD_STAFF.asItem()).isValidRepairItem(gold), "gold staffs repair with gold");
+        check(new ItemStack(ModItems.REINFORCED_GOLD_STAFF.asItem()).isValidRepairItem(gold), "reinforced gold staffs repair with gold");
+        check(new ItemStack(ModItems.NETHERITE_STAFF.asItem()).isValidRepairItem(scrap), "netherite staffs repair with netherite scrap");
+        check(new ItemStack(ModItems.PLATED_NETHERITE_STAFF.asItem()).isValidRepairItem(scrap), "plated netherite staffs repair with netherite scrap");
+
+        ServerPlayer player = player(helper, 0.0F);
+        AnvilMenu menu = new AnvilMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(BlockPos.ZERO)));
+        ItemStack damaged = new ItemStack(ModItems.IRON_STAFF.asItem());
+        damaged.enchant(ench(helper, SpellType.HEAL.getKey()), 1);
+        damaged.setDamageValue(damaged.getMaxDamage() - 1);
+        menu.getSlot(0).set(damaged.copy());
+        menu.getSlot(1).set(new ItemStack(Items.IRON_INGOT, 2));
+        menu.createResult();
+        ItemStack repaired = menu.getSlot(2).getItem();
+        check(!repaired.isEmpty() && repaired.getDamageValue() < damaged.getDamageValue(), "the anvil should repair a staff with iron");
+        check(SpellEnchantments.getSpell(repaired) == SpellType.HEAL, "repairing must keep the spell");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void chargeCommand(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0.0F);
+        MinecraftServer server = helper.getLevel().getServer();
+        // Mock players aren't in the player list, so they are targeted as the command's own entity.
+        CommandSourceStack source = server.createCommandSourceStack().withSuppressedOutput().withEntity(player);
+        int max = ChargeManager.getMaxCharge(player);
+
+        server.getCommands().performPrefixedCommand(source, "/staffs charge set @s 50");
+        check(ChargeManager.getCharge(player) == 50, "set should give 50, got " + ChargeManager.getCharge(player));
+        server.getCommands().performPrefixedCommand(source, "/staffs charge add @s 25");
+        check(ChargeManager.getCharge(player) == 75, "add should give 75, got " + ChargeManager.getCharge(player));
+        server.getCommands().performPrefixedCommand(source, "/staffs charge add @s -500");
+        check(ChargeManager.getCharge(player) == 0, "charge can't go below 0");
+        server.getCommands().performPrefixedCommand(source, "/staffs charge set @s 100000");
+        check(ChargeManager.getCharge(player) == max, "charge can't go above the maximum");
+
+        int[] result = {-1};
+        CommandSourceStack withResult = source.withCallback((success, value) -> result[0] = success ? value : -2);
+        server.getCommands().performPrefixedCommand(withResult, "/staffs charge get @s");
+        check(result[0] == max, "get should return the charge, got " + result[0]);
+        result[0] = -1;
+        server.getCommands().performPrefixedCommand(withResult, "/staffs charge get");
+        check(result[0] == max, "get without a player should use the one running it, got " + result[0]);
+
+        server.getCommands().performPrefixedCommand(source.withPermission(LevelBasedPermissionSet.ALL), "/staffs charge set @s 1");
+        check(ChargeManager.getCharge(player) == max, "players without permission level 2 can't use /staffs");
+        discard(player);
+        helper.succeed();
+    }
+
+    private static boolean isStaffEnchantment(Holder<Enchantment> enchantment) {
+        for (StaffEnchantment staffEnchantment : StaffEnchantment.values()) {
+            if (enchantment.is(staffEnchantment.getKey())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // ------------------------------------------------------------------ obtaining spells
 
     @GameTest
@@ -840,7 +1064,8 @@ public class StaffGameTests {
             List<EnchantmentInstance> staffResults = tableResults(helper, power, new ItemStack(ModItems.IRON_STAFF.asItem()));
             check(!staffResults.isEmpty(), "no enchantments at power " + power);
             for (EnchantmentInstance instance : staffResults) {
-                check(SpellType.of(instance.enchantment()) != null || instance.enchantment().is(Enchantments.UNBREAKING),
+                check(SpellType.of(instance.enchantment()) != null || instance.enchantment().is(Enchantments.UNBREAKING)
+                                || isStaffEnchantment(instance.enchantment()),
                         "unexpected staff enchantment " + instance.enchantment().getRegisteredName());
             }
             for (EnchantmentInstance instance : tableResults(helper, power, new ItemStack(Items.DIAMOND_SWORD))) {
@@ -851,6 +1076,10 @@ public class StaffGameTests {
         boolean bookHasSpell = tableResults(helper, 30, new ItemStack(Items.BOOK)).stream()
                 .anyMatch(i -> SpellType.of(i.enchantment()) != null);
         check(bookHasSpell, "books should be able to receive spells");
+        for (StaffEnchantment staffEnchantment : StaffEnchantment.values()) {
+            check(tableResults(helper, 30, new ItemStack(ModItems.IRON_STAFF.asItem())).stream()
+                    .anyMatch(i -> i.enchantment().is(staffEnchantment.getKey())), staffEnchantment.getId() + " never offered for a staff");
+        }
 
         Holder<Enchantment> heal = ench(helper, SpellType.HEAL.getKey());
         check(heal.value().canEnchant(new ItemStack(ModItems.SCROLL.asItem())), "scrolls must accept spells");

@@ -8,6 +8,10 @@ import net.minecraft.world.item.Item;
 public final class ModTags {
     public static final TagKey<Item> STAFFS = TagKey.create(Registries.ITEM, EnchantableStaffs.id("staffs"));
     public static final TagKey<Item> MODIFIER_MATERIALS = TagKey.create(Registries.ITEM, EnchantableStaffs.id("modifier_materials"));
+    /** Anvil repair materials of the (reinforced) iron, (reinforced) gold and (plated) netherite staffs. */
+    public static final TagKey<Item> REPAIRS_IRON_STAFFS = TagKey.create(Registries.ITEM, EnchantableStaffs.id("repairs_iron_staffs"));
+    public static final TagKey<Item> REPAIRS_GOLD_STAFFS = TagKey.create(Registries.ITEM, EnchantableStaffs.id("repairs_gold_staffs"));
+    public static final TagKey<Item> REPAIRS_NETHERITE_STAFFS = TagKey.create(Registries.ITEM, EnchantableStaffs.id("repairs_netherite_staffs"));
 
     private ModTags() {
     }

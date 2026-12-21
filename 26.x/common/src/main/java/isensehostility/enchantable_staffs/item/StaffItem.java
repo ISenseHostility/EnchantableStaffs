@@ -26,8 +26,16 @@ import net.minecraft.world.level.Level;
 import java.util.function.Consumer;
 
 public class StaffItem extends Item implements SpellHolder {
-    public StaffItem(Properties properties) {
+    private final StaffTier tier;
+
+    public StaffItem(Properties properties, StaffTier tier) {
         super(properties);
+        this.tier = tier;
+    }
+
+    /** Max charge, regeneration and cost reduction this staff gives (see {@link StaffTier}). */
+    public StaffTier getTier() {
+        return tier;
     }
 
     @Override
@@ -40,7 +48,7 @@ public class StaffItem extends Item implements SpellHolder {
 
         if (level.isClientSide()) {
             // Prediction only, for the swing animation. The server decides.
-            boolean castable = type.isEnabled() && ClientHooks.getCharge() >= ClientHooks.getSpellCost(player, type);
+            boolean castable = type.isEnabled() && ClientHooks.getCharge() >= ClientHooks.getSpellCost(player, stack, type);
             return castable ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
 
@@ -51,7 +59,7 @@ public class StaffItem extends Item implements SpellHolder {
             return InteractionResult.FAIL;
         }
 
-        int cost = ChargeManager.getSpellCost(player, type);
+        int cost = ChargeManager.getSpellCost(player, stack, type);
         int charge = ChargeManager.getCharge(player);
         if (charge < cost) {
             int max = ChargeManager.getMaxCharge(player);

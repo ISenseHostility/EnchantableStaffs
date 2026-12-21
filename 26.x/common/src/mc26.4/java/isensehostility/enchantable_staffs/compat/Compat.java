@@ -1,5 +1,8 @@
 package isensehostility.enchantable_staffs.compat;
 
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
@@ -46,5 +49,14 @@ public final class Compat {
     /** Drops {@code stack} at the player's feet, as when their inventory is full. */
     public static void drop(ServerPlayer player, ItemStack stack) {
         player.drop(stack, false, Prediction.SERVER_ONLY);
+    }
+
+    /** A whole-number command argument of at least {@code min} (vanilla's wrapper: 26.4 refuses plain Brigadier argument types). */
+    public static ArgumentType<Integer> integerArgument(int min) {
+        return IntegerArgument.integer(min);
+    }
+
+    public static int getInteger(CommandContext<?> context, String name) {
+        return IntegerArgument.getInteger(context, name);
     }
 }

@@ -48,8 +48,9 @@ public final class ClientHooks {
         return efficientElement < 0 ? null : Element.byId(efficientElement);
     }
 
-    public static int getSpellCost(Player player, SpellType type) {
-        return ChargeManager.getSpellCost(player, type, getEfficientElement());
+    /** What the spell costs the local player when cast with {@code staff} (a scroll counts as no staff). */
+    public static int getSpellCost(Player player, ItemStack staff, SpellType type) {
+        return ChargeManager.getSpellCost(player, staff, type, getEfficientElement());
     }
 
     public static void appendSpellTooltip(ItemStack stack, List<Component> tooltip, boolean showModifier) {

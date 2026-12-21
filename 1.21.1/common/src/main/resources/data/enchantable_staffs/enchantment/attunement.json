@@ -1,0 +1,20 @@
+{
+  "description": {
+    "translate": "enchantment.enchantable_staffs.attunement"
+  },
+  "supported_items": "#enchantable_staffs:staffs",
+  "weight": 5,
+  "max_level": 3,
+  "min_cost": {
+    "base": 5,
+    "per_level_above_first": 10
+  },
+  "max_cost": {
+    "base": 55,
+    "per_level_above_first": 10
+  },
+  "anvil_cost": 2,
+  "slots": [
+    "hand"
+  ]
+}
