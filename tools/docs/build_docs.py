@@ -112,12 +112,12 @@ CONFIG_POINTS = [
 
 # Two rows that fit side by side in an ~880px column.
 PILL_ROWS = [
-    [("minecraft", "Minecraft 1.20.1, 1.21.1 and 26.1 to 26.4"), ("side", "Client and server")],
+    [("minecraft", "Minecraft 1.20.1, 1.21.1 and 26.1 to 26.4.1"), ("side", "Client and server")],
     [("loaders", "Fabric, Forge, NeoForge"), ("license", "GPL-3.0")],
 ]
 
 VERSIONS = [
-    ("26.1 to 26.4", "Fabric, NeoForge (and Forge on 26.1.1 and 26.1.2)", "Balm for the same version (and Fabric API on Fabric)"),
+    ("26.1 to 26.4.1", "Fabric, NeoForge (and Forge on 26.1.1 and 26.1.2)", "Balm for the same version (and Fabric API on Fabric)"),
     ("1.21.1", "Fabric, NeoForge, Forge", "Balm 21.0.63+ (and Fabric API on Fabric)"),
     ("1.20.1", "Fabric, Forge", "Balm 7.3+ (and Fabric API on Fabric)"),
 ]
@@ -254,7 +254,7 @@ def markdown(img, platform):
         a("### Building from source\n")
         a("Each Minecraft version is its own Gradle project (Java 25 for 26.x, Java 21 for 1.21.1, Java 17 for 1.20.1). "
           "The `26.x` project builds every 26.x version from one source tree; choose one with `-Pmc`:\n")
-        a("```bash\ncd 26.x\n./gradlew build -Pmc=26.4\n```\n")
+        a("```bash\ncd 26.x\n./gradlew build -Pmc=26.4.1\n```\n")
         a("Jars end up in `<loader>/build/libs`. `./gradlew :fabric:runGametest` runs the game tests. "
           "The `1.19.2` folder holds the old 2.x Forge version for reference; it is not maintained.\n")
     a("---\n")

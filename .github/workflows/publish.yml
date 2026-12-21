@@ -12,7 +12,9 @@ name: Publish
 # Run it by publishing a GitHub release tagged with the mod version (v3.1.0 or 3.1.0;
 # a pre-release goes out as beta), or by hand from the Actions tab. Each Gradle project
 # (1.20.1, 1.21.1, 26.x) has its own mod_version: only the jars of the projects whose
-# mod_version matches the release are published. By hand, the 26.x version is used.
+# mod_version matches the release are published. By hand, the 26.x version is used, and
+# the "minecraft" input can limit the run to some Minecraft versions (say a new one,
+# like 26.4.1, whose jars are not out yet), so the others are not uploaded twice.
 
 on:
   release:
@@ -24,6 +26,10 @@ on:
         type: choice
         options: [release, beta, alpha]
         default: release
+      minecraft:
+        description: Only these Minecraft versions, separated by spaces (empty for all)
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -45,8 +51,14 @@ jobs:
         name: Read and compare versions
         env:
           TAG: ${{ github.event.release.tag_name }}
+          ONLY_MINECRAFT: ${{ inputs.minecraft }}
         run: |
           set -euo pipefail
+          for mc in $(echo "$ONLY_MINECRAFT" | tr ',' ' '); do
+            if [ ! -d "$mc" ] && [ ! -f "26.x/versions/$mc.properties" ]; then
+              echo "::error::Unknown Minecraft version '$mc'"; exit 1
+            fi
+          done
           version=${TAG#v}
           if [ -z "$version" ]; then
             version=$(sed -n 's/^mod_version=//p' 26.x/gradle.properties)
@@ -96,20 +108,27 @@ jobs:
           - { minecraft: '26.2', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}\nfabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}" }
           # Balm has no Forge build for 26.2.
           - { minecraft: '26.2', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
-          # No Forge on 26.3 or 26.4: Balm for Forge fails to register anything there (see 26.x/versions/26.3.properties).
+          # No Forge on 26.3, 26.4 or 26.4.1: Balm for Forge fails to register anything there (see 26.x/versions/26.3.properties).
           - { minecraft: '26.3', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}\nfabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}" }
           - { minecraft: '26.3', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
           - { minecraft: '26.4', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}\nfabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}" }
           - { minecraft: '26.4', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
+          - { minecraft: '26.4.1', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}\nfabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}" }
+          - { minecraft: '26.4.1', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
     env:
       VERSION: ${{ needs.check.outputs.version }}
+      ONLY_MINECRAFT: ${{ inputs.minecraft }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Check project version
         run: |
           project_version=$(sed -n 's/^mod_version=//p' ${{ matrix.project }}/gradle.properties)
-          if [ "$project_version" = "$VERSION" ]; then
+          only=" $(echo "$ONLY_MINECRAFT" | tr ',' ' ' | xargs) "
+          if [ "$only" != "  " ] && [[ "$only" != *" ${{ matrix.minecraft }} "* ]]; then
+            echo "::notice::Skipped: Minecraft ${{ matrix.minecraft }} is not in '$ONLY_MINECRAFT'"
+            echo "PUBLISH=false" >> "$GITHUB_ENV"
+          elif [ "$project_version" = "$VERSION" ]; then
             echo "PUBLISH=true" >> "$GITHUB_ENV"
           else
             echo "::notice::Skipped: ${{ matrix.project }} is at $project_version, not $VERSION"

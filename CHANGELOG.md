@@ -6,6 +6,8 @@ The publish workflow uses the section whose heading matches `mod_version` as the
 
 Fixes and balance changes for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.
 
+Also out for **Minecraft 26.4.1** on Fabric and NeoForge, with Balm 26.4.0.3 or later (and Fabric API on Fabric). There is no Forge version for 26.4.1, for the same reason as on 26.4.
+
 ### New
 - When a spell can't be cast, the action bar says why (nothing to aim at, no room, already active, a protected area, Peaceful and so on) and the spell fizzles with a sound.
 - A spell that costs more than your maximum charge says so in its tooltip, and casting it tells you to raise the maximum with Charge Escalation instead of only saying you lack charge.

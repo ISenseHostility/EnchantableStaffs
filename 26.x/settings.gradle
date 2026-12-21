@@ -9,7 +9,7 @@ pluginManagement {
 
 // One source tree, built once per Minecraft version: ./gradlew build -Pmc=26.1.2
 // Each version's dependency versions live in versions/<mc>.properties.
-def mc = providers.gradleProperty('mc').getOrElse('26.4')
+def mc = providers.gradleProperty('mc').getOrElse('26.4.1')
 def versionFile = file("versions/${mc}.properties")
 if (!versionFile.exists()) {
     throw new GradleException("Unknown Minecraft version '${mc}': there is no ${versionFile.path}")

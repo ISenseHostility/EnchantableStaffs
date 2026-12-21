@@ -30,6 +30,7 @@ jobs:
           - { minecraft: '26.2', project: '26.x', java: '25', args: '-Pmc=26.2' }
           - { minecraft: '26.3', project: '26.x', java: '25', args: '-Pmc=26.3' }
           - { minecraft: '26.4', project: '26.x', java: '25', args: '-Pmc=26.4' }
+          - { minecraft: '26.4.1', project: '26.x', java: '25', args: '-Pmc=26.4.1' }
     defaults:
       run:
         working-directory: ${{ matrix.project }}
