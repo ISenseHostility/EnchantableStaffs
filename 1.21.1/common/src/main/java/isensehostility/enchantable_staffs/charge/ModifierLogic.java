@@ -1,7 +1,5 @@
 package isensehostility.enchantable_staffs.charge;
 
-import isensehostility.enchantable_staffs.config.ModConfig;
-import isensehostility.enchantable_staffs.config.StaffConfig;
 import isensehostility.enchantable_staffs.entity.AttackStrengthTracker;
 import isensehostility.enchantable_staffs.entity.StaffHitTracker;
 import isensehostility.enchantable_staffs.item.StaffItem;
@@ -13,9 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /**
  * Charge gained from staff modifiers.
@@ -49,8 +45,8 @@ public final class ModifierLogic {
     }
 
     /**
-     * Left click with a Gluttony or Greed staff: feed it the off-hand item.
-     * Only ever looks at the sender's own items.
+     * Left click with a Gluttony or Greed staff: feed it the off-hand item, or while sneaking,
+     * as many as it takes to fill the charge up. Only ever looks at the sender's own items.
      */
     public static void onLeftClick(ServerPlayer player) {
         ItemStack staff = player.getMainHandItem();
@@ -58,30 +54,45 @@ public final class ModifierLogic {
             return;
         }
         ItemStack offhand = player.getOffhandItem();
-        if (offhand.isEmpty()) {
+        StaffModifier modifier = StaffModifier.get(staff);
+        int perItem = feedValue(modifier, offhand);
+        if (perItem <= 0) {
             return;
         }
 
-        int gained = 0;
-        StaffModifier modifier = StaffModifier.get(staff);
-        FoodProperties food = offhand.get(DataComponents.FOOD);
-        if (modifier == StaffModifier.GLUTTONY && food != null) {
-            int nutrition = food.nutrition();
-            gained = (int) Math.ceil(nutrition / 4.0D);
-        } else if (modifier == StaffModifier.GREED) {
-            gained = greedValue(offhand.getItem());
+        boolean creative = player.getAbilities().instabuild;
+        int count = 1;
+        if (player.isShiftKeyDown()) {
+            int missing = ChargeManager.getMaxCharge(player) - ChargeManager.getCharge(player);
+            count = (int) Math.min(Integer.MAX_VALUE, ((long) missing + perItem - 1) / perItem);
+            if (!creative) {
+                count = Math.min(count, offhand.getCount());
+            }
         }
 
-        if (gained > 0) {
-            ChargeManager.addCharge(player, gained);
-            if (!player.getAbilities().instabuild) {
-                offhand.shrink(1);
-            }
-            player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
-                    modifier == StaffModifier.GLUTTONY ? SoundEvents.GENERIC_EAT : SoundEvents.AMETHYST_BLOCK_CHIME,
-                    player.getSoundSource(), 0.6F, 1.2F);
-            ChargeManager.sync(player, true);
+        ChargeManager.addCharge(player, (int) Math.min(Integer.MAX_VALUE, (long) perItem * count));
+        if (!creative) {
+            offhand.shrink(count);
         }
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                modifier == StaffModifier.GLUTTONY ? SoundEvents.GENERIC_EAT : SoundEvents.AMETHYST_BLOCK_CHIME,
+                player.getSoundSource(), 0.6F, 1.2F);
+        ChargeManager.sync(player, true);
+    }
+
+    /** Charge one of {@code stack} gives a staff with this modifier: food for Gluttony, ores and ingots for Greed. */
+    public static int feedValue(StaffModifier modifier, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return 0;
+        }
+        if (modifier == StaffModifier.GLUTTONY) {
+            FoodProperties food = stack.get(DataComponents.FOOD);
+            return food != null ? (int) Math.ceil(food.nutrition() / 4.0D) : 0;
+        }
+        if (modifier == StaffModifier.GREED) {
+            return GreedValues.value(stack);
+        }
+        return 0;
     }
 
     /**
@@ -99,22 +110,5 @@ public final class ModifierLogic {
         }
         ChargeManager.addCharge(attacker, (int) Math.ceil(target.getMaxHealth()));
         ChargeManager.sync(attacker, true);
-    }
-
-    public static int greedValue(Item item) {
-        StaffConfig.Greed greed = ModConfig.get().greed;
-        if (item == Items.COAL || item == Items.CHARCOAL) return greed.coal;
-        if (item == Items.RAW_COPPER || item == Items.COPPER_INGOT) return greed.copper;
-        if (item == Items.RAW_IRON || item == Items.IRON_INGOT) return greed.iron;
-        if (item == Items.REDSTONE) return greed.redstone;
-        if (item == Items.LAPIS_LAZULI) return greed.lapis;
-        if (item == Items.RAW_GOLD || item == Items.GOLD_INGOT) return greed.gold;
-        if (item == Items.EMERALD) return greed.emerald;
-        if (item == Items.AMETHYST_SHARD) return greed.amethyst;
-        if (item == Items.QUARTZ) return greed.quartz;
-        if (item == Items.DIAMOND) return greed.diamond;
-        if (item == Items.NETHERITE_SCRAP) return greed.netheriteScrap;
-        if (item == Items.NETHERITE_INGOT) return greed.netherite;
-        return 0;
     }
 }

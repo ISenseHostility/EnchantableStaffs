@@ -1,0 +1,106 @@
+{
+  "parent": "enchantable_staffs:first_cast",
+  "display": {
+    "icon": {
+      "id": "minecraft:nether_star"
+    },
+    "title": {
+      "translate": "advancements.enchantable_staffs.all_elements.title"
+    },
+    "description": {
+      "translate": "advancements.enchantable_staffs.all_elements.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "nature": {
+      "trigger": "enchantable_staffs:cast_spell",
+      "conditions": {
+        "element": "nature"
+      }
+    },
+    "fire": {
+      "trigger": "enchantable_staffs:cast_spell",
+      "conditions": {
+        "element": "fire"
+      }
+    },
+    "ender": {
+      "trigger": "enchantable_staffs:cast_spell",
+      "conditions": {
+        "element": "ender"
+      }
+    },
+    "water": {
+      "trigger": "enchantable_staffs:cast_spell",
+      "conditions": {
+        "element": "water"
+      }
+    },
+    "ice": {
+      "trigger": "enchantable_staffs:cast_spell",
+      "conditions": {
+        "element": "ice"
+      }
+    },
+    "lightning": {
+      "trigger": "enchantable_staffs:cast_spell",
+      "conditions": {
+        "element": "lightning"
+      }
+    },
+    "pure": {
+      "trigger": "enchantable_staffs:cast_spell",
+      "conditions": {
+        "element": "pure"
+      }
+    },
+    "undead": {
+      "trigger": "enchantable_staffs:cast_spell",
+      "conditions": {
+        "element": "undead"
+      }
+    },
+    "summon": {
+      "trigger": "enchantable_staffs:cast_spell",
+      "conditions": {
+        "element": "summon"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "nature"
+    ],
+    [
+      "fire"
+    ],
+    [
+      "ender"
+    ],
+    [
+      "water"
+    ],
+    [
+      "ice"
+    ],
+    [
+      "lightning"
+    ],
+    [
+      "pure"
+    ],
+    [
+      "undead"
+    ],
+    [
+      "summon"
+    ]
+  ],
+  "rewards": {
+    "experience": 100
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "parent": "enchantable_staffs:first_cast",
+  "display": {
+    "icon": {
+      "item": "minecraft:skeleton_skull"
+    },
+    "title": {
+      "translate": "advancements.enchantable_staffs.summoner.title"
+    },
+    "description": {
+      "translate": "advancements.enchantable_staffs.summoner.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "necromancy": {
+      "trigger": "enchantable_staffs:cast_spell",
+      "conditions": {
+        "spell": "enchantable_staffs:necromancy"
+      }
+    },
+    "summon_vex": {
+      "trigger": "enchantable_staffs:cast_spell",
+      "conditions": {
+        "spell": "enchantable_staffs:summon_vex"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "necromancy"
+    ],
+    [
+      "summon_vex"
+    ]
+  ]
+}

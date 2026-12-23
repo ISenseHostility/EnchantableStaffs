@@ -10,7 +10,8 @@ import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Monster;
 
 /**
- * Summoned and converted monsters: they ignore players and hunt other monsters.
+ * Summoned and converted monsters: they ignore players and hunt other monsters, and summons
+ * follow the player who summoned them ({@link Summons}).
  * The flag is stored on the entity, so it survives chunk unloads and restarts.
  */
 public final class FriendlyMobs {
@@ -49,6 +50,12 @@ public final class FriendlyMobs {
         mob.setTarget(null);
         targetSelector.removeAllGoals(goal -> true);
         targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(mob, Monster.class, 10, false, false, FriendlyMobs::isValidTarget));
+
+        var goalSelector = ((MobAccessor) mob).enchantableStaffs$getGoalSelector();
+        goalSelector.removeAllGoals(goal -> goal instanceof FollowSummonerGoal);
+        if (Summons.getOwner(mob) != null) {
+            goalSelector.addGoal(3, new FollowSummonerGoal(mob));
+        }
     }
 
     private static boolean isValidTarget(LivingEntity target) {

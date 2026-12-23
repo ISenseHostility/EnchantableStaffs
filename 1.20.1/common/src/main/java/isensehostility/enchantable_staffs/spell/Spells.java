@@ -3,6 +3,8 @@ package isensehostility.enchantable_staffs.spell;
 import isensehostility.enchantable_staffs.charge.ChargeManager;
 import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.entity.FriendlyMobs;
+import isensehostility.enchantable_staffs.entity.Summons;
+import isensehostility.enchantable_staffs.item.StaffItem;
 import isensehostility.enchantable_staffs.registry.ModEffects;
 import isensehostility.enchantable_staffs.registry.ModEnchantments;
 import isensehostility.enchantable_staffs.util.ModUtils;
@@ -41,6 +43,7 @@ import net.minecraft.world.entity.animal.horse.SkeletonHorse;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Vex;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.DragonFireball;
 import net.minecraft.world.entity.projectile.EvokerFangs;
@@ -77,11 +80,12 @@ import static isensehostility.enchantable_staffs.spell.SpellFeedback.fail;
  */
 public final class Spells {
     public static final String DRACONIC_LEVEL_TAG = "enchantable_staffs:draconic_fireball";
-    private static final String WARP_TAG = "enchantable_staffs:warp";
     /** Marks lightning bolts, fireballs and wither skulls that a staff made. */
     public static final String SPELL_ENTITY_TAG = "enchantable_staffs:spell";
     private static final int TARGET_RANGE = 100;
     private static final int SHORT_TARGET_RANGE = 50;
+    /** Self-buffs (Gills, Critical, Elemental Efficiency) can be cast again in their last 10 seconds. */
+    public static final int RENEW_WINDOW = 200;
 
     /** 24 points on a radius-4 ring, in order around the caster. */
     private static final int[][] RING = {
@@ -111,40 +115,42 @@ public final class Spells {
 
     static boolean warp(SpellContext c) {
         ServerPlayer player = c.player();
-        ItemStack staff = c.staff();
-        if (player.isShiftKeyDown()) {
-            CompoundTag warp = new CompoundTag();
-            warp.putString("dimension", c.level().dimension().location().toString());
-            warp.putDouble("x", player.getX());
-            warp.putDouble("y", player.getY());
-            warp.putDouble("z", player.getZ());
-            warp.putUUID("owner", player.getUUID());
-            staff.getOrCreateTag().put(WARP_TAG, warp);
-            ModUtils.particlesAtEyes(c.level(), ParticleTypes.ENCHANTED_HIT, player);
-            ModUtils.soundAt(c.level(), player, SoundEvents.SHULKER_TELEPORT);
-            player.displayClientMessage(Component.translatable("message.enchantable_staffs.warp_set").withStyle(ChatFormatting.LIGHT_PURPLE), true);
-            return true;
-        }
-
-        CompoundTag tag = staff.getTag();
-        if (tag == null || !tag.contains(WARP_TAG, Tag.TAG_COMPOUND)) {
+        WarpPoint warp = WarpPoint.get(c.staff());
+        if (warp == null) {
             return fail(c, Reason.WARP_UNSET);
         }
-        CompoundTag warp = tag.getCompound(WARP_TAG);
-        UUID owner = warp.hasUUID("owner") ? warp.getUUID("owner") : null;
-        if (!player.getUUID().equals(owner)) {
+        if (!player.getUUID().equals(warp.owner())) {
             return fail(c, Reason.WARP_NOT_OWNER);
         }
-        ResourceLocation dimension = ResourceLocation.tryParse(warp.getString("dimension"));
-        if (!c.level().dimension().location().equals(dimension)) {
+        if (!c.level().dimension().location().equals(warp.dimension())) {
             return fail(c, Reason.WARP_OTHER_DIMENSION);
         }
-        Vec3 destination = new Vec3(warp.getDouble("x"), warp.getDouble("y"), warp.getDouble("z"));
+        Vec3 destination = warp.position();
         if (!c.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(destination))) {
             return fail(c, Reason.WARP_OBSTRUCTED);
         }
         teleportPlayer(c.level(), player, destination);
         return true;
+    }
+
+    /**
+     * Sneak + use with a Warp staff: saves where the player stands. Free (no charge, durability or
+     * cooldown), and quiet when the point didn't move, as holding use repeats it.
+     */
+    public static void setWarpPoint(ServerPlayer player, ItemStack staff) {
+        ServerLevel level = player.serverLevel();
+        WarpPoint point = new WarpPoint(level.dimension().location(), player.getX(), player.getY(), player.getZ(), player.getUUID());
+        WarpPoint old = WarpPoint.get(staff);
+        point.set(staff);
+        if (old != null && point.owner().equals(old.owner()) && old.dimension().equals(point.dimension())
+                && old.position().distanceToSqr(point.position()) < 0.25D) {
+            return;
+        }
+        ModUtils.particlesAtEyes(level, ParticleTypes.ENCHANTED_HIT, player);
+        ModUtils.soundAt(level, player, SoundEvents.SHULKER_TELEPORT);
+        BlockPos pos = player.blockPosition();
+        player.displayClientMessage(Component.translatable("message.enchantable_staffs.warp_set", pos.getX(), pos.getY(), pos.getZ())
+                .withStyle(ChatFormatting.LIGHT_PURPLE), true);
     }
 
     static boolean spectralWings(SpellContext c) {
@@ -520,8 +526,8 @@ public final class Spells {
     }
 
     private static boolean selfEffect(SpellContext c, MobEffect effect, int duration, int amplifier, ParticleOptions particle, net.minecraft.sounds.SoundEvent sound) {
-        if (c.player().hasEffect(effect)) {
-            return fail(c, Reason.ALREADY_ACTIVE, effect.getDisplayName());
+        if (!canRenew(c, effect)) {
+            return false;
         }
         c.player().addEffect(new MobEffectInstance(effect, duration, amplifier));
         ModUtils.particlesAtEyes(c.level(), particle, c.player());
@@ -529,10 +535,25 @@ public final class Spells {
         return true;
     }
 
+    /**
+     * Self-buffs can't be stacked, but they can be renewed in their last {@link #RENEW_WINDOW} ticks,
+     * so they don't run out in the middle of a fight. Says how long to wait otherwise.
+     */
+    private static boolean canRenew(SpellContext c, MobEffect effect) {
+        MobEffectInstance active = c.player().getEffect(effect);
+        if (active == null || active.endsWithin(RENEW_WINDOW)) {
+            return true;
+        }
+        if (active.isInfiniteDuration()) {
+            return fail(c, Reason.ALREADY_ACTIVE_FOREVER, effect.getDisplayName());
+        }
+        return fail(c, Reason.ALREADY_ACTIVE, effect.getDisplayName(), Mth.ceil((active.getDuration() - RENEW_WINDOW) / 20.0F));
+    }
+
     static boolean elementalEfficiency(SpellContext c) {
         ServerPlayer player = c.player();
-        if (player.hasEffect(ModEffects.ELEMENTAL_EFFICIENCY.get())) {
-            return fail(c, Reason.ALREADY_ACTIVE, ModEffects.ELEMENTAL_EFFICIENCY.get().getDisplayName());
+        if (!canRenew(c, ModEffects.ELEMENTAL_EFFICIENCY.get())) {
+            return false;
         }
         List<Element> allowed = new ArrayList<>();
         for (String name : ModConfig.get().efficiencyElements) {
@@ -544,14 +565,47 @@ public final class Spells {
         if (allowed.isEmpty()) {
             return fail(c, Reason.NO_ELEMENTS);
         }
-        Element element = allowed.get(player.getRandom().nextInt(allowed.size()));
+        Element element = pickEfficientElement(player, c.hand(), allowed);
         ChargeManager.setEfficientElement(player, element);
         player.addEffect(new MobEffectInstance(ModEffects.ELEMENTAL_EFFICIENCY.get(), 1200, c.spellLevel() - 1));
         player.sendSystemMessage(Component.translatable("message.enchantable_staffs.efficient_element",
                 element.getDisplayName().withStyle(element.getColor(), ChatFormatting.BOLD)));
         ModUtils.particlesAtEyes(c.level(), ParticleTypes.END_ROD, player);
         ModUtils.soundAt(c.level(), player, SoundEvents.AXE_WAX_OFF);
+        ChargeManager.sync(player, true);
         return true;
+    }
+
+    /**
+     * The element Elemental Efficiency makes cheaper: the element of the staff in the other hand,
+     * else one of the elements of the staffs in the hotbar, else any allowed one.
+     */
+    public static Element pickEfficientElement(Player player, InteractionHand hand, List<Element> allowed) {
+        InteractionHand other = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        List<Element> candidates = staffElements(player.getItemInHand(other), allowed);
+        if (candidates.isEmpty()) {
+            for (int slot = 0; slot < Inventory.getSelectionSize(); slot++) {
+                candidates.addAll(staffElements(player.getInventory().getItem(slot), allowed));
+            }
+        }
+        if (candidates.isEmpty()) {
+            candidates = allowed;
+        }
+        return candidates.get(player.getRandom().nextInt(candidates.size()));
+    }
+
+    private static List<Element> staffElements(ItemStack stack, List<Element> allowed) {
+        List<Element> elements = new ArrayList<>();
+        SpellEnchantment spell = stack.getItem() instanceof StaffItem ? SpellEnchantment.getSpell(stack) : null;
+        SpellType type = spell != null ? spell.getType() : null;
+        if (type != null) {
+            for (Element element : type.getElements()) {
+                if (allowed.contains(element)) {
+                    elements.add(element);
+                }
+            }
+        }
+        return elements;
     }
 
     static boolean magicalStrengthening(SpellContext c) {
@@ -655,8 +709,9 @@ public final class Spells {
             return fail(c, Reason.NO_ROOM);
         }
         mob.finalizeSpawn(c.level(), c.level().getCurrentDifficultyAt(pos), MobSpawnType.MOB_SUMMONED, null, null);
-        FriendlyMobs.makeFriendly(mob);
+        Summons.bind(mob, player);
         c.level().addFreshEntityWithPassengers(mob);
+        Summons.enforceLimit(player);
         ModUtils.particles(c.level(), ParticleTypes.SOUL, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D);
         ModUtils.particlesAtEyes(c.level(), ParticleTypes.SOUL, player);
         ModUtils.sound(c.level(), Vec3.atCenterOf(pos), SoundEvents.SOUL_ESCAPE);
@@ -675,8 +730,11 @@ public final class Spells {
         vex.moveTo(player.getX(), player.getY() + 1.0D, player.getZ(), player.getYRot(), 0.0F);
         vex.finalizeSpawn(c.level(), c.level().getCurrentDifficultyAt(player.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
         vex.setBoundOrigin(player.blockPosition());
-        FriendlyMobs.makeFriendly(vex);
+        // Like the vexes evokers summon: they waste away after 30 to 120 seconds.
+        vex.setLimitedLife(20 * (30 + player.getRandom().nextInt(90)));
+        Summons.bind(vex, player);
         c.level().addFreshEntity(vex);
+        Summons.enforceLimit(player);
         ModUtils.particles(c.level(), ParticleTypes.SOUL, player.getX(), player.getY() + 1.0D, player.getZ());
         ModUtils.soundAt(c.level(), player, SoundEvents.EVOKER_PREPARE_SUMMON);
         return true;

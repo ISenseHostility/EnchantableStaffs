@@ -2,6 +2,28 @@
 
 The publish workflow uses the section whose heading matches `mod_version` as the release notes.
 
+## 3.4.0
+
+Quality of life, for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1.
+
+### New
+- Sneak and left-click with a Gluttony or Greed staff to feed it as many items from your off-hand as it takes to fill your charge.
+- What the Greed modifier takes is data now, so modded ores and ingots can be fed too. Datapacks add files to `data/<namespace>/enchantable_staffs/greed_values/` with item ids or `#tags` and the charge each gives; the defaults are in `data/enchantable_staffs/enchantable_staffs/greed_values/vanilla.json`.
+- Summons from Necromancy and Summon Vex remember who summoned them and follow that player, teleporting to catch up when they fall far behind. Each player can have 8 around them (within 128 blocks): summoning more sends the oldest away. The new `summons` config section sets the limit (0 for none) and turns following off.
+- Summoned vexes fade after 30 to 120 seconds, like the ones evokers summon.
+- A Warp staff's tooltip shows its warp point and dimension, or how to set one. Another player's point stays hidden.
+- Staff tooltips say what the staff's modifier does.
+- While Elemental Efficiency lasts, the charge HUD shows which element it makes cheaper and by how much. `showEfficientElement` in the client config turns this off.
+- An `enchantable_staffs:cast_spell` advancement trigger, with optional `spell`, `element`, `cost` and `item` conditions, and four advancements that use it: Abracadabra (cast a spell), Elementalist (cast a spell of every element), Archmage (cast a spell that takes 800 charge or more) and Summoner (use Necromancy and Summon Vex).
+- The mod's item tags have names, for recipe viewers.
+
+### Changes
+- Setting a warp point is free: it no longer uses charge or durability, or starts the staff cooldown. The message says where the point is.
+- Gills, Critical and Elemental Efficiency can be cast again in their last 10 seconds to renew them. Before, they couldn't be cast while active at all. The message says how long until you can.
+- Elemental Efficiency picks the element of the staff in your other hand, or else of the staffs in your hotbar. It is only random without either. The `efficiencyElements` config still limits which elements it can pick.
+- The `greed` config section is gone, as the values are data now. Values changed there need to move to a datapack.
+- Summons no longer pick up items, which they would lose when sent away.
+
 ## 3.3.0
 
 Charge progression, for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1. Better staffs and new staff enchantments raise the 200 charge limit, so every spell can be cast without potions.

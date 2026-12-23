@@ -1,0 +1,28 @@
+{
+  "parent": "enchantable_staffs:enchant_first_staff",
+  "display": {
+    "icon": {
+      "item": "minecraft:blaze_powder"
+    },
+    "title": {
+      "translate": "advancements.enchantable_staffs.first_cast.title"
+    },
+    "description": {
+      "translate": "advancements.enchantable_staffs.first_cast.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "cast": {
+      "trigger": "enchantable_staffs:cast_spell"
+    }
+  },
+  "requirements": [
+    [
+      "cast"
+    ]
+  ]
+}

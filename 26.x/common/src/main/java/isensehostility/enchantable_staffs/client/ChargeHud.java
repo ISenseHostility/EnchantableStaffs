@@ -1,10 +1,13 @@
 package isensehostility.enchantable_staffs.client;
 
 import com.mojang.blaze3d.platform.Window;
+import isensehostility.enchantable_staffs.charge.ChargeManager;
 import isensehostility.enchantable_staffs.compat.ClientCompat;
 import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.config.StaffClientConfig;
 import isensehostility.enchantable_staffs.item.StaffItem;
+import isensehostility.enchantable_staffs.registry.ModEffects;
+import isensehostility.enchantable_staffs.spell.Element;
 import isensehostility.enchantable_staffs.spell.SpellEnchantments;
 import isensehostility.enchantable_staffs.spell.SpellType;
 import net.minecraft.ChatFormatting;
@@ -15,11 +18,13 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.ItemStack;
 
 /**
  * Charge readout while a staff is held: a label and a thin bar, coloured red / yellow / green
- * and aqua when full. The bar marks what the held staff's spell costs. Where it goes is up to
+ * and aqua when full. The bar marks what the held staff's spell costs, and the label names the
+ * element Elemental Efficiency picked while it lasts. Where it goes is up to
  * the client config ({@link StaffClientConfig.Hud}).
  */
 public final class ChargeHud {
@@ -50,7 +55,8 @@ public final class ChargeHud {
         Font font = minecraft.font;
         int width = window.getGuiScaledWidth();
         int height = window.getGuiScaledHeight();
-        Component label = Component.translatable("hud.enchantable_staffs.charge", charge, max).withStyle(color);
+        Component label = withEfficientElement(player, config,
+                Component.translatable("hud.enchantable_staffs.charge", charge, max).withStyle(color));
         int blockWidth = Math.max(BAR_WIDTH, font.width(label));
 
         StaffClientConfig.HudPosition position = config.position != null ? config.position : StaffClientConfig.HudPosition.ABOVE_HOTBAR;
@@ -109,6 +115,18 @@ public final class ChargeHud {
                 graphics.fill(x + costX - 1, barY - 2, x + costX, barY + 4, cost <= charge ? 0xFFFFFFFF : 0xFFFF5555);
             }
         }
+    }
+
+    /** While Elemental Efficiency lasts: the element it makes cheaper and by how much, after the charge. */
+    private static Component withEfficientElement(LocalPlayer player, StaffClientConfig.Hud config, Component charge) {
+        MobEffectInstance efficiency = player.getEffect(ModEffects.ELEMENTAL_EFFICIENCY);
+        Element element = ClientHooks.getEfficientElement();
+        if (!config.showEfficientElement || efficiency == null || element == null) {
+            return charge;
+        }
+        int percent = ChargeManager.efficiencyPercent(efficiency);
+        return Component.empty().append(charge).append(" ")
+                .append(Component.translatable("hud.enchantable_staffs.efficient_element", element.getDisplayName(), percent).withStyle(element.getColor()));
     }
 
     /** The staff in the main hand, else the off hand; one with a spell wins over one without. */

@@ -1,5 +1,18 @@
 package isensehostility.enchantable_staffs.gametest;
 
+import isensehostility.enchantable_staffs.EnchantableStaffs;
+import isensehostility.enchantable_staffs.charge.GreedValues;
+import isensehostility.enchantable_staffs.compat.CastSpellTrigger;
+import isensehostility.enchantable_staffs.entity.FollowSummonerGoal;
+import isensehostility.enchantable_staffs.entity.Summons;
+import isensehostility.enchantable_staffs.spell.Spells;
+import com.google.gson.JsonElement;
+import com.mojang.serialization.JsonOps;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.monster.Vex;
+import net.minecraft.world.level.GameType;
 import isensehostility.enchantable_staffs.charge.ChargeManager;
 import isensehostility.enchantable_staffs.charge.StaffEnchantment;
 import isensehostility.enchantable_staffs.compat.Compat;
@@ -331,13 +344,15 @@ public class StaffGameTests {
             case MAGICAL_STRENGTHENING -> player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.DIAMOND_SWORD));
             case FLAME_BREATH, FREEZE_BREATH, DRAGON_BREATH, HEALING_RAY -> player.setXRot(10.0F);
             case SPECTRAL_WINGS -> player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-            case WARP -> player.setShiftKeyDown(true); // sets the warp point; warpRoundTrip covers the rest
             default -> {
             }
         }
 
         ItemStack staff = staff(helper, type);
         player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        if (type == SpellType.WARP) {
+            Spells.setWarpPoint(player, staff); // warps to where the player stands; warpRoundTrip covers the rest
+        }
         boolean success = type.getSpell().cast(new SpellContext(helper.getLevel(), player, staff, InteractionHand.MAIN_HAND, type.getMaxLevel()));
         check(success, type.getId() + " should succeed in the test setup");
 
@@ -384,9 +399,8 @@ public class StaffGameTests {
         Vec3 home = player.position();
 
         check(!cast(helper, player, staff, SpellType.WARP), "warp without a point must fail");
-        player.setShiftKeyDown(true);
-        check(cast(helper, player, staff, SpellType.WARP), "setting a warp point failed");
-        player.setShiftKeyDown(false);
+        Spells.setWarpPoint(player, staff);
+        check(staff.has(ModComponents.warpPoint()), "setting a warp point failed");
         player.teleportTo(home.x + 2, home.y, home.z + 2);
         check(cast(helper, player, staff, SpellType.WARP), "warping back failed");
         check(player.position().distanceTo(home) < 0.01, "player is not at the warp point");
@@ -778,8 +792,20 @@ public class StaffGameTests {
                 "tooltip.enchantable_staffs.stat.spell_cost", "tooltip.enchantable_staffs.stat.spell_range",
                 "commands.enchantable_staffs.charge.get", "commands.enchantable_staffs.charge.set.single",
                 "commands.enchantable_staffs.charge.set.multiple", "commands.enchantable_staffs.charge.add.single",
-                "commands.enchantable_staffs.charge.add.multiple")) {
+                "commands.enchantable_staffs.charge.add.multiple", "message.enchantable_staffs.summon_limit",
+                "hud.enchantable_staffs.efficient_element", "tooltip.enchantable_staffs.warp_point",
+                "tooltip.enchantable_staffs.warp_unset", "tooltip.enchantable_staffs.warp_not_owner",
+                "dimension.minecraft.overworld", "dimension.minecraft.the_nether", "dimension.minecraft.the_end")) {
             check(lang.has(key), "missing translation " + key);
+        }
+        for (StaffModifier modifier : StaffModifier.values()) {
+            if (modifier != StaffModifier.NONE) {
+                check(lang.has(modifier.getDescriptionKey()), "missing translation " + modifier.getDescriptionKey());
+            }
+        }
+        for (String advancement : List.of("first_cast", "all_elements", "archmage", "summoner")) {
+            check(lang.has("advancements.enchantable_staffs." + advancement + ".title"), "missing title of " + advancement);
+            check(lang.has("advancements.enchantable_staffs." + advancement + ".description"), "missing description of " + advancement);
         }
         for (StaffEnchantment enchantment : StaffEnchantment.values()) {
             check(lang.has("enchantment.enchantable_staffs." + enchantment.getId()), "missing translation for " + enchantment.getId());
@@ -1253,6 +1279,230 @@ public class StaffGameTests {
         }
         check(SpellType.GLOW.isEnabled(), "spells were not switched back on");
         helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ 3.4.0: quality of life
+
+    @GameTest
+    public void greedValuesComeFromData(GameTestHelper helper) {
+        check(GreedValues.value(new ItemStack(Items.DIAMOND)) == 5, "diamond should give 5, got " + GreedValues.value(new ItemStack(Items.DIAMOND)));
+        check(GreedValues.value(new ItemStack(Items.NETHERITE_INGOT)) == 100, "netherite ingot should give 100");
+        check(GreedValues.value(new ItemStack(Items.CHARCOAL)) == 1, "charcoal should give 1");
+        check(GreedValues.value(new ItemStack(Items.DIRT)) == 0, "dirt must be worth nothing");
+        check(ModifierLogic.feedValue(StaffModifier.GREED, new ItemStack(Items.IRON_INGOT)) == 2, "iron ingot should give a Greed staff 2");
+        check(ModifierLogic.feedValue(StaffModifier.GLUTTONY, new ItemStack(Items.BREAD)) == 2, "bread should give a Gluttony staff 2");
+        check(ModifierLogic.feedValue(StaffModifier.GLUTTONY, new ItemStack(Items.IRON_INGOT)) == 0, "Gluttony must not eat iron");
+        check(ModifierLogic.feedValue(StaffModifier.ENVY, new ItemStack(Items.DIAMOND)) == 0, "only Greed and Gluttony are fed");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void sneakFeedsUntilFull(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 0.0F);
+        player.setGameMode(GameType.SURVIVAL);
+        ItemStack greed = new ItemStack(ModItems.PLATED_NETHERITE_STAFF.asItem());
+        StaffModifier.set(greed, StaffModifier.GREED);
+        player.setItemInHand(InteractionHand.MAIN_HAND, greed);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_INGOT, 64));
+        int max = ChargeManager.getMaxCharge(player);
+
+        ChargeManager.setCharge(player, 0);
+        ModifierLogic.onLeftClick(player);
+        check(ChargeManager.getCharge(player) == 2 && player.getOffhandItem().getCount() == 63, "a click feeds one ingot");
+
+        ChargeManager.setCharge(player, max - 9);
+        player.setShiftKeyDown(true);
+        ModifierLogic.onLeftClick(player);
+        check(ChargeManager.getCharge(player) == max, "sneaking should fill the charge up, got " + ChargeManager.getCharge(player) + "/" + max);
+        check(player.getOffhandItem().getCount() == 58, "sneaking should feed just enough (5 ingots), " + player.getOffhandItem().getCount() + " left");
+
+        ChargeManager.setCharge(player, 0);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.DIAMOND, 3));
+        ModifierLogic.onLeftClick(player);
+        check(ChargeManager.getCharge(player) == 15 && player.getOffhandItem().isEmpty(), "sneaking with too few items should feed them all");
+
+        ItemStack gluttony = greed.copy();
+        StaffModifier.set(gluttony, StaffModifier.GLUTTONY);
+        player.setItemInHand(InteractionHand.MAIN_HAND, gluttony);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.BREAD, 16));
+        ChargeManager.setCharge(player, max - 3);
+        ModifierLogic.onLeftClick(player);
+        check(ChargeManager.getCharge(player) == max && player.getOffhandItem().getCount() == 14, "Gluttony should eat 2 bread to fill up");
+        player.setShiftKeyDown(false);
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void selfBuffsRenewNearTheEnd(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 0.0F);
+        ItemStack gills = staff(helper, SpellType.GILLS);
+        check(cast(helper, player, gills, SpellType.GILLS), "first cast failed");
+        check(!cast(helper, player, gills, SpellType.GILLS), "a fresh buff must not be recast");
+
+        player.removeEffect(ModEffects.GILLS);
+        player.addEffect(new MobEffectInstance(ModEffects.GILLS, Spells.RENEW_WINDOW - 10));
+        check(cast(helper, player, gills, SpellType.GILLS), "a buff in its last seconds should renew");
+        MobEffectInstance renewed = player.getEffect(ModEffects.GILLS);
+        check(renewed != null && renewed.getDuration() > Spells.RENEW_WINDOW, "renewing should restore the duration");
+
+        player.removeEffect(ModEffects.CRITICAL);
+        player.addEffect(new MobEffectInstance(ModEffects.CRITICAL, MobEffectInstance.INFINITE_DURATION));
+        check(!cast(helper, player, staff(helper, SpellType.CRITICAL), SpellType.CRITICAL), "an endless buff can't be renewed");
+
+        player.addEffect(new MobEffectInstance(ModEffects.ELEMENTAL_EFFICIENCY, Spells.RENEW_WINDOW - 10, 0));
+        check(cast(helper, player, staff(helper, SpellType.ELEMENTAL_EFFICIENCY), SpellType.ELEMENTAL_EFFICIENCY), "Elemental Efficiency should renew too");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void settingTheWarpPointIsFree(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 60.0F);
+        player.setGameMode(GameType.SURVIVAL);
+        ItemStack staff = staff(helper, SpellType.WARP);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        ChargeManager.setCharge(player, 0);
+
+        player.setShiftKeyDown(true);
+        InteractionResult result = staff.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        player.setShiftKeyDown(false);
+        check(result.consumesAction(), "setting the point should work without charge, got " + result);
+        check(staff.has(ModComponents.warpPoint()), "no warp point saved");
+        check(ChargeManager.getCharge(player) == 0, "setting the point must not cost charge");
+        check(staff.getDamageValue() == 0, "setting the point must not cost durability");
+        check(!player.getCooldowns().isOnCooldown(staff), "setting the point must not start the cooldown");
+
+        InteractionResult warp = staff.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        check(warp instanceof InteractionResult.Fail, "warping itself still costs charge, got " + warp);
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void efficiencyPicksTheElementOfYourStaffs(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 0.0F);
+        List<Element> all = List.of(Element.values());
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff(helper, SpellType.ELEMENTAL_EFFICIENCY));
+
+        player.setItemInHand(InteractionHand.OFF_HAND, staff(helper, SpellType.FREEZE_BREATH));
+        check(Spells.pickEfficientElement(player, InteractionHand.MAIN_HAND, all) == Element.ICE, "the staff in the other hand decides");
+
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        player.getInventory().setItem(3, staff(helper, SpellType.GARDEN_GROWTH));
+        check(Spells.pickEfficientElement(player, InteractionHand.MAIN_HAND, List.of(Element.NATURE, Element.FIRE)) == Element.NATURE,
+                "without one, the staffs in the hotbar decide");
+
+        player.getInventory().setItem(3, ItemStack.EMPTY);
+        for (int i = 0; i < 20; i++) {
+            Element element = Spells.pickEfficientElement(player, InteractionHand.MAIN_HAND, List.of(Element.WATER, Element.FIRE));
+            check(element == Element.WATER || element == Element.FIRE, "without staffs it picks an allowed element, got " + element);
+        }
+
+        player.setItemInHand(InteractionHand.OFF_HAND, staff(helper, SpellType.FIREBALL));
+        check(cast(helper, player, player.getMainHandItem(), SpellType.ELEMENTAL_EFFICIENCY), "Elemental Efficiency failed");
+        check(ChargeManager.getEfficientElement(player) == Element.FIRE, "casting it should pick fire");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void summonsHaveAnOwnerAndALimit(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 60.0F);
+        ItemStack staff = staff(helper, SpellType.SUMMON_VEX);
+        int limit = ModConfig.get().summons.limit;
+        List<Vex> vexes = new ArrayList<>();
+        for (int i = 0; i <= limit; i++) {
+            check(cast(helper, player, staff, SpellType.SUMMON_VEX), "summon vex failed");
+            Vex newest = helper.getLevel().getEntitiesOfClass(Vex.class, around(player, 8), v -> Summons.isSummonOf(v, player) && !vexes.contains(v))
+                    .stream().findFirst().orElseThrow(() -> new IllegalStateException("no new vex"));
+            vexes.add(newest);
+        }
+        check(vexes.get(0).isRemoved(), "the oldest summon should leave once there are more than " + limit);
+        check(Summons.around(player).size() == limit, "the player should have " + limit + " summons, has " + Summons.around(player).size());
+        check(Summons.around(player).getLast() == vexes.getLast(), "the newest summon must stay");
+        try {
+            Field limited = Vex.class.getDeclaredField("hasLimitedLife");
+            limited.setAccessible(true);
+            check(limited.getBoolean(vexes.getLast()), "summoned vexes should waste away like an evoker's");
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        vexes.forEach(Entity::discard);
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void summonsFollowTheirSummoner(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 0.0F);
+        Zombie zombie = Compat.ZOMBIE.create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
+        check(zombie != null, "no zombie");
+        Summons.bind(zombie, player);
+        check(player.getUUID().equals(Summons.getOwner(zombie)), "the summon should know its summoner");
+
+        FollowSummonerGoal goal = new FollowSummonerGoal(zombie);
+        zombie.snapTo(player.getX() + 2, player.getY(), player.getZ());
+        check(!goal.canUse(), "a summon next to its summoner stays put");
+        zombie.snapTo(player.getX() + 40, player.getY() + 10, player.getZ());
+        check(goal.canUse(), "a summon far away should follow");
+        goal.start();
+        goal.tick();
+        check(zombie.distanceTo(player) < 6.0F, "a summon far behind should catch up, " + zombie.distanceTo(player) + " away");
+        zombie.discard();
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void castSpellTriggerConditions(GameTestHelper helper) {
+        RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
+        ItemStack staff = staff(helper, SpellType.FREEZE_BREATH);
+        Holder<Enchantment> freeze = ench(helper, SpellType.FREEZE_BREATH.getKey());
+        Holder<Enchantment> fireball = ench(helper, SpellType.FIREBALL.getKey());
+
+        CastSpellTrigger.TriggerInstance ice = trigger(ops, "{\"element\": \"ice\"}");
+        check(ice.matches(staff, freeze, SpellType.FREEZE_BREATH, 50), "freeze breath is an ice spell");
+        check(!ice.matches(staff, fireball, SpellType.FIREBALL, 50), "fireball is not an ice spell");
+
+        CastSpellTrigger.TriggerInstance big = trigger(ops, "{\"cost\": {\"min\": 800}}");
+        check(big.matches(staff, freeze, SpellType.FREEZE_BREATH, 850), "850 charge is at least 800");
+        check(!big.matches(staff, freeze, SpellType.FREEZE_BREATH, 799), "799 charge is less than 800");
+
+        CastSpellTrigger.TriggerInstance spell = trigger(ops, "{\"spell\": \"enchantable_staffs:fireball\", \"item\": {\"items\": \"enchantable_staffs:plated_netherite_staff\"}}");
+        check(spell.matches(staff, fireball, SpellType.FIREBALL, 85), "should match fireball cast with a plated netherite staff");
+        check(!spell.matches(staff, freeze, SpellType.FREEZE_BREATH, 85), "should not match another spell");
+        check(!spell.matches(new ItemStack(ModItems.IRON_STAFF.asItem()), fireball, SpellType.FIREBALL, 85), "should not match another staff");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void castingAwardsAdvancements(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 60.0F);
+        ItemStack staff = staff(helper, SpellType.HEAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        player.setHealth(10.0F);
+        AdvancementHolder firstCast = helper.getLevel().getServer().getAdvancements().get(EnchantableStaffs.id("first_cast"));
+        check(firstCast != null, "advancement first_cast is missing");
+        check(!player.getAdvancements().getOrStartProgress(firstCast).isDone(), "first_cast is done before any cast");
+        check(staff.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction(), "heal failed");
+        check(player.getAdvancements().getOrStartProgress(firstCast).isDone(), "casting a spell should grant first_cast");
+        for (String id : List.of("all_elements", "archmage", "summoner")) {
+            check(helper.getLevel().getServer().getAdvancements().get(EnchantableStaffs.id(id)) != null, "advancement " + id + " is missing");
+        }
+        discard(player);
+        helper.succeed();
+    }
+
+    private static CastSpellTrigger.TriggerInstance trigger(RegistryOps<JsonElement> ops, String json) {
+        return CastSpellTrigger.TriggerInstance.CODEC.parse(ops, JsonParser.parseString(json)).getOrThrow();
     }
 
     // ------------------------------------------------------------------ helpers

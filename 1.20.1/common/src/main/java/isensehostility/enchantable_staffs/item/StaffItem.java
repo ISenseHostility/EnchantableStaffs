@@ -3,12 +3,14 @@ package isensehostility.enchantable_staffs.item;
 import isensehostility.enchantable_staffs.EnchantableStaffs;
 import isensehostility.enchantable_staffs.charge.ChargeManager;
 import isensehostility.enchantable_staffs.client.ClientHooks;
+import isensehostility.enchantable_staffs.advancement.CastSpellTrigger;
 import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.registry.ModItems;
 import isensehostility.enchantable_staffs.spell.SpellContext;
 import isensehostility.enchantable_staffs.spell.SpellEnchantment;
 import isensehostility.enchantable_staffs.spell.SpellFeedback;
 import isensehostility.enchantable_staffs.spell.SpellType;
+import isensehostility.enchantable_staffs.spell.Spells;
 import net.blay09.mods.balm.api.DeferredObject;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -63,9 +65,10 @@ public class StaffItem extends Item implements SpellHolder {
         }
         SpellType type = spell.getType();
 
+        boolean settingWarp = type == SpellType.WARP && player.isShiftKeyDown();
         if (level.isClientSide) {
             // Prediction only, for the swing animation. The server decides.
-            boolean castable = type.isEnabled() && ClientHooks.getCharge() >= ClientHooks.getSpellCost(player, stack, type);
+            boolean castable = type.isEnabled() && (settingWarp || ClientHooks.getCharge() >= ClientHooks.getSpellCost(player, stack, type));
             return castable ? InteractionResultHolder.success(stack) : InteractionResultHolder.pass(stack);
         }
 
@@ -74,6 +77,12 @@ public class StaffItem extends Item implements SpellHolder {
             SpellFeedback.tell(serverPlayer, SpellFeedback.Reason.SPELL_DISABLED);
             SpellFeedback.fizzle(serverPlayer);
             return InteractionResultHolder.fail(stack);
+        }
+
+        if (settingWarp) {
+            // Saving the warp point is free: no charge, durability or cooldown.
+            Spells.setWarpPoint(serverPlayer, stack);
+            return InteractionResultHolder.consume(stack);
         }
 
         int cost = ChargeManager.getSpellCost(player, stack, type);
@@ -106,6 +115,7 @@ public class StaffItem extends Item implements SpellHolder {
 
         ChargeManager.tryConsume(serverPlayer, cost);
         player.awardStat(Stats.ITEM_USED.get(this));
+        CastSpellTrigger.INSTANCE.trigger(serverPlayer, stack, spell, type, cost);
         int cooldown = ModConfig.get().staff.cooldown;
         if (cooldown > 0) {
             for (DeferredObject<Item> staff : ModItems.STAFFS) {

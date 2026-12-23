@@ -1,5 +1,6 @@
 package isensehostility.enchantable_staffs;
 
+import isensehostility.enchantable_staffs.charge.GreedValues;
 import isensehostility.enchantable_staffs.command.StaffCommands;
 import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.event.ModEvents;
@@ -9,16 +10,21 @@ import isensehostility.enchantable_staffs.registry.ModEffects;
 import isensehostility.enchantable_staffs.registry.ModItems;
 import isensehostility.enchantable_staffs.registry.ModPotions;
 import isensehostility.enchantable_staffs.registry.ModRecipes;
+import isensehostility.enchantable_staffs.registry.ModTriggers;
 import net.blay09.mods.balm.Balm;
 import net.blay09.mods.balm.core.BalmRegistrars;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.ResourceManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.function.Consumer;
 
 /**
  * Loader-independent entrypoint. Fabric, NeoForge and Forge call {@link #initialize(BalmRegistrars)} through Balm.
  * <p>
  * Spells and staff enchantments are data-driven enchantments: they live in {@code data/enchantable_staffs/enchantment}.
+ * What a Greed staff takes is data too: {@code data/<namespace>/enchantable_staffs/greed_values} (see {@link GreedValues}).
  */
 public final class EnchantableStaffs {
     public static final String MOD_ID = "enchantable_staffs";
@@ -34,6 +40,8 @@ public final class EnchantableStaffs {
         ModPotions.initialize(registrars);
         ModItems.initialize(registrars);
         ModRecipes.initialize(registrars);
+        ModTriggers.initialize(registrars);
+        registrars.resourceReloadListeners(listeners -> listeners.register("greed_values", (Consumer<ResourceManager>) GreedValues::reload));
         ModNetworking.initialize(Balm.networking());
         ModEvents.initialize();
         Balm.commands().register(StaffCommands::register);

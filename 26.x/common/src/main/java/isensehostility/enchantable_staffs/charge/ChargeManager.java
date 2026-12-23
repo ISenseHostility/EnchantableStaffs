@@ -97,10 +97,14 @@ public final class ChargeManager {
         int cost = StaffStats.reduceCost(type.getBaseChargeCost(), staff);
         MobEffectInstance efficiency = player.getEffect(ModEffects.ELEMENTAL_EFFICIENCY);
         if (efficiency != null && efficientElement != null && type.hasElement(efficientElement)) {
-            int reductionPercent = 15 * (efficiency.getAmplifier() + 1);
-            cost = Math.max(0, cost * (100 - reductionPercent) / 100);
+            cost = Math.max(0, cost * (100 - efficiencyPercent(efficiency)) / 100);
         }
         return cost;
+    }
+
+    /** How much cheaper Elemental Efficiency makes spells of its element: 15% per level. */
+    public static int efficiencyPercent(MobEffectInstance efficiency) {
+        return Math.min(100, 15 * (efficiency.getAmplifier() + 1));
     }
 
     public static int getSpellCost(Player player, ItemStack staff, SpellType type) {

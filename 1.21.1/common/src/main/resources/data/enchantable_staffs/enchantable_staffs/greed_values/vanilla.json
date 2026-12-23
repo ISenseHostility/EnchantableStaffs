@@ -1,0 +1,20 @@
+{
+  "values": {
+    "minecraft:coal": 1,
+    "minecraft:charcoal": 1,
+    "minecraft:raw_copper": 1,
+    "minecraft:copper_ingot": 1,
+    "minecraft:raw_iron": 2,
+    "minecraft:iron_ingot": 2,
+    "minecraft:redstone": 2,
+    "minecraft:lapis_lazuli": 3,
+    "minecraft:raw_gold": 3,
+    "minecraft:gold_ingot": 3,
+    "minecraft:emerald": 3,
+    "minecraft:amethyst_shard": 4,
+    "minecraft:quartz": 4,
+    "minecraft:diamond": 5,
+    "minecraft:netherite_scrap": 25,
+    "minecraft:netherite_ingot": 100
+  }
+}

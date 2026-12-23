@@ -1,22 +1,26 @@
 package isensehostility.enchantable_staffs.client;
 
 import isensehostility.enchantable_staffs.charge.StaffStats;
+import isensehostility.enchantable_staffs.item.StaffItem;
 import isensehostility.enchantable_staffs.spell.Element;
 import isensehostility.enchantable_staffs.spell.SpellEnchantment;
 import isensehostility.enchantable_staffs.spell.SpellType;
 import isensehostility.enchantable_staffs.spell.StaffModifier;
+import isensehostility.enchantable_staffs.spell.WarpPoint;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
 /**
- * What a staff adds (max charge, regeneration, spell cost and range) is always shown.
- * Hold Shift for elements, charge cost and modifier; hold Ctrl for the easter eggs.
+ * What a staff adds (max charge, regeneration, spell cost and range) and a Warp staff's point are always shown.
+ * Hold Shift for elements, charge cost and modifier (with what it does); hold Ctrl for the easter eggs.
  * A spell that costs more than the player's maximum charge always says so.
  */
 final class StaffTooltips {
@@ -26,6 +30,9 @@ final class StaffTooltips {
     static void append(ItemStack stack, List<Component> tooltip, boolean showModifier) {
         appendStats(stack, tooltip);
         SpellEnchantment spell = SpellEnchantment.getSpell(stack);
+        if (spell != null && spell.getType() == SpellType.WARP && stack.getItem() instanceof StaffItem) {
+            appendWarpPoint(stack, tooltip);
+        }
         StaffModifier modifier = showModifier ? StaffModifier.get(stack) : StaffModifier.NONE;
         if (spell == null && modifier == StaffModifier.NONE) {
             return;
@@ -66,6 +73,25 @@ final class StaffTooltips {
         if (modifier != StaffModifier.NONE) {
             tooltip.add(Component.translatable("tooltip.enchantable_staffs.modifier", modifier.getDisplayName())
                     .withStyle(ChatFormatting.WHITE, ChatFormatting.ITALIC));
+            tooltip.add(Component.literal(" ").append(Component.translatable(modifier.getDescriptionKey())).withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    /** Where a Warp staff takes you, or how to set that. Another player's point stays private. */
+    private static void appendWarpPoint(ItemStack stack, List<Component> tooltip) {
+        WarpPoint point = WarpPoint.get(stack);
+        Player player = Minecraft.getInstance().player;
+        if (point == null) {
+            tooltip.add(Component.translatable("tooltip.enchantable_staffs.warp_unset").withStyle(ChatFormatting.GRAY));
+        } else if (player != null && !player.getUUID().equals(point.owner())) {
+            tooltip.add(Component.translatable("tooltip.enchantable_staffs.warp_not_owner").withStyle(ChatFormatting.RED));
+        } else {
+            BlockPos pos = BlockPos.containing(point.position());
+            ResourceLocation dimension = point.dimension();
+            Component dimensionName = Component.translatableWithFallback(
+                    "dimension." + dimension.getNamespace() + "." + dimension.getPath(), dimension.toString());
+            tooltip.add(Component.translatable("tooltip.enchantable_staffs.warp_point", pos.getX(), pos.getY(), pos.getZ(), dimensionName)
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
         }
     }
 

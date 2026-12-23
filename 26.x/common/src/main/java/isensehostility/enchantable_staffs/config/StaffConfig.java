@@ -37,10 +37,10 @@ public class StaffConfig {
     @Comment("Set a spell to false to remove it from enchanting tables, loot and trades, and stop it from being cast.")
     public Spells enabledSpells = new Spells();
 
-    @Comment("Charge gained per item fed to a staff with the Greed modifier.")
-    public Greed greed = new Greed();
+    @Comment("Summoned monsters and vexes (Necromancy and Summon Vex).")
+    public Summons summons = new Summons();
 
-    @Comment("Elements Elemental Efficiency can pick from. Valid values: nature, fire, ender, water, ice, lightning, pure, undead, summon")
+    @Comment("Elements Elemental Efficiency can pick from. It takes the element of the staff in your other hand, else of the staffs in your hotbar, and picks at random only without either. Valid values: nature, fire, ender, water, ice, lightning, pure, undead, summon")
     @NestedType(String.class)
     public List<String> efficiencyElements = new ArrayList<>(List.of("nature", "fire", "ender", "water", "ice", "lightning", "pure", "undead", "summon"));
 
@@ -205,30 +205,11 @@ public class StaffConfig {
         @Synced public boolean conversion = true;
     }
 
-    public static class Greed {
-        @Comment("Charge gained from coal or charcoal.")
-        public int coal = 1;
-        @Comment("Charge gained from a copper ingot.")
-        public int copper = 1;
-        @Comment("Charge gained from an iron ingot.")
-        public int iron = 2;
-        @Comment("Charge gained from redstone dust.")
-        public int redstone = 2;
-        @Comment("Charge gained from lapis lazuli.")
-        public int lapis = 3;
-        @Comment("Charge gained from a gold ingot.")
-        public int gold = 3;
-        @Comment("Charge gained from an emerald.")
-        public int emerald = 3;
-        @Comment("Charge gained from an amethyst shard.")
-        public int amethyst = 4;
-        @Comment("Charge gained from nether quartz.")
-        public int quartz = 4;
-        @Comment("Charge gained from a diamond.")
-        public int diamond = 5;
-        @Comment("Charge gained from netherite scrap.")
-        public int netheriteScrap = 25;
-        @Comment("Charge gained from a netherite ingot.")
-        public int netherite = 100;
+    public static class Summons {
+        @Comment("How many summoned monsters and vexes a player can have around them (within 128 blocks). Summoning one more sends the oldest away. 0 for no limit.")
+        public int limit = 8;
+
+        @Comment("Whether summoned monsters and vexes follow the player who summoned them.")
+        public boolean follow = true;
     }
 }

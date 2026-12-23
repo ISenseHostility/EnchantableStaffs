@@ -63,6 +63,11 @@ public enum StaffModifier implements StringRepresentable {
         return Component.translatable("modifier.staff." + getSerializedName());
     }
 
+    /** What the modifier does, for the tooltip. */
+    public String getDescriptionKey() {
+        return "modifier.staff." + getSerializedName() + ".description";
+    }
+
     public static StaffModifier byId(int id) {
         return id >= 0 && id < BY_ID.length ? BY_ID[id] : NONE;
     }

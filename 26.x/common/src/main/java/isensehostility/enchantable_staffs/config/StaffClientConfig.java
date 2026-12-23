@@ -27,6 +27,9 @@ public class StaffClientConfig {
 
         @Comment("Marks on the charge bar what the spell on the staff in your hand costs.")
         public boolean showSpellCost = true;
+
+        @Comment("While Elemental Efficiency lasts, shows next to the charge which element it makes cheaper.")
+        public boolean showEfficientElement = true;
     }
 
     /** Balm only accepts enums that are {@link StringRepresentable}; values are written as their names. */

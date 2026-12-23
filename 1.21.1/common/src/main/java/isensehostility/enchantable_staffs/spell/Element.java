@@ -1,15 +1,17 @@
 package isensehostility.enchantable_staffs.spell;
 
+import com.mojang.serialization.Codec;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.StringRepresentable;
 
 import java.util.Locale;
 
 /**
  * Spell elements. Ids are stable: they are stored on players and sent over the network.
  */
-public enum Element {
+public enum Element implements StringRepresentable {
     NATURE(0, ChatFormatting.DARK_GREEN),
     FIRE(1, ChatFormatting.RED),
     ENDER(2, ChatFormatting.DARK_PURPLE),
@@ -20,6 +22,9 @@ public enum Element {
     UNDEAD(7, ChatFormatting.DARK_RED),
     SUMMON(8, ChatFormatting.LIGHT_PURPLE),
     NONE(9, ChatFormatting.DARK_GRAY);
+
+    /** By name, for data packs (the {@code element} of the cast_spell advancement trigger). */
+    public static final Codec<Element> CODEC = StringRepresentable.fromEnum(Element::values);
 
     private static final Element[] BY_ID = new Element[values().length];
 
@@ -45,6 +50,7 @@ public enum Element {
         return color;
     }
 
+    @Override
     public String getSerializedName() {
         return name().toLowerCase(Locale.ROOT);
     }

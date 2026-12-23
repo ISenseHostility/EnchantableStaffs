@@ -51,6 +51,11 @@ public enum StaffModifier {
         return Component.translatable("modifier.staff." + name().toLowerCase(Locale.ROOT));
     }
 
+    /** What the modifier does, for the tooltip. */
+    public String getDescriptionKey() {
+        return "modifier.staff." + name().toLowerCase(Locale.ROOT) + ".description";
+    }
+
     public static StaffModifier byId(int id) {
         return id >= 0 && id < BY_ID.length ? BY_ID[id] : NONE;
     }

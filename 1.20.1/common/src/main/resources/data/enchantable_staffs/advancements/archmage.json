@@ -1,0 +1,33 @@
+{
+  "parent": "enchantable_staffs:first_cast",
+  "display": {
+    "icon": {
+      "item": "enchantable_staffs:plated_netherite_staff"
+    },
+    "title": {
+      "translate": "advancements.enchantable_staffs.archmage.title"
+    },
+    "description": {
+      "translate": "advancements.enchantable_staffs.archmage.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "big_spell": {
+      "trigger": "enchantable_staffs:cast_spell",
+      "conditions": {
+        "cost": {
+          "min": 800
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "big_spell"
+    ]
+  ]
+}

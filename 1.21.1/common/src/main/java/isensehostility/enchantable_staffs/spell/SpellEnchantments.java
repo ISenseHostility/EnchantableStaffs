@@ -20,6 +20,12 @@ public final class SpellEnchantments {
         return entry != null ? SpellType.of(entry.getKey()) : null;
     }
 
+    /** The enchantment of the first spell on a stack, or {@code null}. */
+    public static Holder<Enchantment> getSpellHolder(ItemStack stack) {
+        Object2IntMap.Entry<Holder<Enchantment>> entry = getSpellEntry(stack);
+        return entry != null ? entry.getKey() : null;
+    }
+
     /** Level of the first spell on a stack, or 0. */
     public static int getSpellLevel(ItemStack stack) {
         Object2IntMap.Entry<Holder<Enchantment>> entry = getSpellEntry(stack);

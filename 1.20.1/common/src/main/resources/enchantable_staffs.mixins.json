@@ -6,6 +6,7 @@
   "refmap": "enchantable_staffs.refmap.json",
   "mixins": [
     "AnvilMenuMixin",
+    "CriteriaTriggersInvoker",
     "DragonFireballMixin",
     "EnchantmentHelperMixin",
     "ItemStackMixin",

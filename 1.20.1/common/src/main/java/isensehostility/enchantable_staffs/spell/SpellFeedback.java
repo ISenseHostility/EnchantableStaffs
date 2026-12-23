@@ -48,6 +48,7 @@ public final class SpellFeedback {
         NO_UNDEAD_THERE,
         NO_UNDEAD_NEARBY,
         ALREADY_ACTIVE,
+        ALREADY_ACTIVE_FOREVER,
         NO_ELEMENTS,
         NO_WEAPON,
         ALREADY_STRENGTHENED,

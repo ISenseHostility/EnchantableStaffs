@@ -30,7 +30,7 @@ Enchantable Staffs adds magic staffs that cast spells. Spells are enchantments: 
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gem.png" width="32" height="32" align="top" alt=""> **Staff modifiers** from the smithing table that change how a staff gathers charge.  
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/potion.png" width="32" height="32" align="top" alt=""> **Charge potions** to raise, lower and refill your charge.  
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" align="top" alt=""> **Server config** for every cost and spell, synced to every player who joins.  
-<img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/star.png" width="32" height="32" align="top" alt=""> **Advancements** to guide you from your first staff to Staff Master.  
+<img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/star.png" width="32" height="32" align="top" alt=""> **Advancements** to guide you from your first staff to Staff Master, and casting challenges up to Archmage.  
 
 <p align="center"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/staffs.png" alt="Staffs" width="860"></p>
 
@@ -64,7 +64,7 @@ Spells can be found in enchanting tables, on enchanted books (loot and librarian
 | **Cure Illness** | I | 300 | Pure | Removes all harmful status effects from you. |
 | **Draconic Fireball** | II | 120 | Fire / Ender | Shoots a draconic fireball that leaves a pool of dragon's breath where it lands. |
 | **Dragon Breath** | I | 110 | Ender | Breathes a line of dragon's breath up to 12 blocks ahead. |
-| **Elemental Efficiency** | II | 900 | - | For 1 minute, spells of a random element cost less charge. |
+| **Elemental Efficiency** | II | 900 | - | For 1 minute, spells of one element cost less charge: the element of the staff in your other hand, else of a staff in your hotbar, else a random one. |
 | **Evoker Fangs** | I | 200 | Summon | Summons a line of evoker fangs toward the nearest creature within 10 blocks. |
 | **Explosion** | V | 120 | - | Casts a powerful explosion on the block you are looking at, up to 100 blocks away. |
 | **Fireball** | II | 100 | Fire | Shoots a fireball. Higher levels make a bigger explosion. |
@@ -79,17 +79,19 @@ Spells can be found in enchanting tables, on enchanted books (loot and librarian
 | **Lightning Bolt** | I | 100 | Lightning | Calls down a lightning bolt on the block you are looking at, up to 100 blocks away. |
 | **Lightning Circle** | I | 200 | Lightning | Calls down a circle of lightning bolts around you. |
 | **Magical Strengthening** | IV | 900 | - | Enchants the weapon in your off-hand with Magical Strengthening for 30 seconds. |
-| **Necromancy** | I | 100 | Undead | Raises an undead monster that fights other monsters for you. |
+| **Necromancy** | I | 100 | Undead | Raises an undead monster that fights other monsters for you and follows you. |
 | **Ring of Fangs** | I | 200 | Summon | Summons a ring of evoker fangs around you. |
 | **Ring of Fire** | I | 150 | Fire | Lights a ring of fire around you. |
 | **Spectral Wings** | I | 1000 | Ender | Grants you temporary spectral wings for 40 seconds. Your chestplate is returned when they vanish. |
 | **Summon Skeleton Horse** | I | 80 | Summon / Undead | Summons a tamed skeleton horse with a saddle. |
-| **Summon Vex** | I | 200 | Summon | Summons a friendly vex that attacks monsters other than creepers. |
+| **Summon Vex** | I | 200 | Summon | Summons a friendly vex that attacks monsters other than creepers and follows you. It fades after 30 to 120 seconds, like an evoker's. |
 | **Teleport** | I | 200 | Ender | Teleports you to the block you are looking at, up to 100 blocks away. |
 | **Turn Undead** | III | 120 | Pure | Hurts all undead in a 5 block radius around the spot you are looking at, up to 50 blocks away. |
-| **Warp** | I | 300 | Ender | Sneak and use to set a warp point. Use again to return to it, as long as you are in the same dimension. |
+| **Warp** | I | 300 | Ender | Sneak and use to set a warp point, for free. Use again to return to it, as long as you are in the same dimension. The tooltip shows where it is. |
 | **Weather Alteration** | I | 100 | Water / Lightning / Fire | Changes the weather from what it is now to clear, rain or thunder. Only works under the open sky of the Overworld. |
 | **Wither Skull** | I | 150 | Undead | Shoots a wither skull. Sneak to shoot a dangerous blue skull. |
+
+Gills, Critical and Elemental Efficiency can be cast again in their last 10 seconds to renew them. Summons from Necromancy and Summon Vex follow you and teleport to catch up when they fall far behind. Each player can have 8 around them: summoning more sends the oldest away.
 
 **Staff enchantments** go on staffs (not scrolls) next to the spell, up to level III, and come from the same places as other enchantments: enchanting tables, enchanted books and the anvil.
 
@@ -108,14 +110,14 @@ Combine a staff with a material in a **smithing table** (no template needed) to 
 |---|---|---|
 | **Cold Affinity** | Blue Ice | Regenerate charge twice as fast in cold biomes. |
 | **Heat Affinity** | Shroomlight | Regenerate charge twice as fast in hot biomes. |
-| **Gluttony** | Cake | Left-click to feed it the food in your off-hand: 1 charge per 4 hunger points, rounded up. |
-| **Greed** | Block of Emerald | Left-click to feed it ores and gems from your off-hand (coal 1 up to a netherite ingot 100). |
+| **Gluttony** | Cake | Left-click to feed it the food in your off-hand: 1 charge per 4 hunger points, rounded up. Sneak to feed it until your charge is full. |
+| **Greed** | Block of Emerald | Left-click to feed it ores, ingots and gems from your off-hand (coal 1 up to a netherite ingot 100). Sneak to feed it until your charge is full. Datapacks can change the values. |
 | **Envy** | Eye of Ender | Fully charged melee hits steal charge equal to the target's maximum health, once every 2 seconds per creature. |
 
 <p align="center"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/charge.png" alt="Charge" width="860"></p>
 
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> You start with **200 maximum charge** and regain **1 charge per tick** (20 per second). Better staffs and Capacity raise the maximum: a Plated Netherite Staff with Capacity III gives 1000, enough for every spell.  
-<img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> Your charge is shown above the hotbar while you hold a staff, and the bar marks what its spell costs.  
+<img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> Your charge is shown above the hotbar while you hold a staff, and the bar marks what its spell costs. While Elemental Efficiency lasts, it also shows which element is cheaper.  
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> After a cast, all your staffs share a short cooldown.  
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> **Elemental Efficiency** makes spells of one element 15% cheaper per level for a minute, on top of what the staff takes off.  
 
@@ -138,11 +140,24 @@ The config lives in `config/enchantable_staffs-common.toml` (`config/enchantable
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" align="top" alt=""> The charge cost of every spell  
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" align="top" alt=""> Switch any spell off: it leaves enchanting tables, loot and trades and can no longer be cast  
 <img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" align="top" alt=""> Whether destructive spells can break blocks  
-<img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" align="top" alt=""> Charge values for the Greed modifier, and which elements Elemental Efficiency can pick  
+<img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" align="top" alt=""> Which elements Elemental Efficiency can pick, how many summons each player can have and whether they follow you  
 
-Each player also has `config/enchantable_staffs-client.toml` for the charge HUD: where it goes (above the hotbar, which moves up for extra hearts, or a corner of the screen), an offset, and whether the bar marks the spell cost.
+Each player also has `config/enchantable_staffs-client.toml` for the charge HUD: where it goes (above the hotbar, which moves up for extra hearts, or a corner of the screen), an offset, whether the bar marks the spell cost, and whether it shows the element Elemental Efficiency picked.
 
 Operators (permission level 2) can read and change charge with `/staffs charge get [player]`, `/staffs charge set <players> <amount>` and `/staffs charge add <players> <amount>`.
+
+**Datapacks** can set what the Greed modifier takes, so modded ores and ingots can be fed too. Add a file to `data/<namespace>/enchantable_staffs/greed_values/`; keys starting with `#` are item tags, and when several entries match an item the highest counts. The defaults are in `data/enchantable_staffs/enchantable_staffs/greed_values/vanilla.json`, and a datapack file at that path replaces them.
+
+```json
+{
+  "values": {
+    "minecraft:diamond": 5,
+    "#c:ingots/silver": 3
+  }
+}
+```
+
+Advancements can use the `enchantable_staffs:cast_spell` trigger. Its conditions are all optional: `spell` (a spell id, a list of them or a `#tag`), `element` (such as `fire` or `ice`), `cost` (the charge the cast took: a number, or a range like `{"min": 800}`) and `item` (an item predicate for the staff).
 
 <p align="center"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/compatibility.png" alt="Compatibility" width="860"></p>
 
