@@ -1019,11 +1019,15 @@ public class StaffGameTests implements FabricGameTest {
         FollowSummonerGoal goal = new FollowSummonerGoal(zombie);
         zombie.moveTo(player.getX() + 2, player.getY(), player.getZ());
         check(!goal.canUse(), "a summon next to its summoner stays put");
-        zombie.moveTo(player.getX() + 40, player.getY() + 10, player.getZ());
-        check(goal.canUse(), "a summon far away should follow");
-        goal.start();
-        goal.tick();
-        check(zombie.distanceTo(player) < 6.0F, "a summon far behind should catch up, " + zombie.distanceTo(player) + " away");
+        // The spot is random: try often enough that a teleport which sometimes finds no room would show.
+        for (int i = 0; i < 20; i++) {
+            zombie.moveTo(player.getX() + 40, player.getY() + 10, player.getZ());
+            check(goal.canUse(), "a summon far away should follow");
+            goal.start();
+            goal.tick();
+            check(zombie.distanceTo(player) < 6.0F, "a summon far behind should catch up, " + zombie.distanceTo(player) + " away");
+            goal.stop();
+        }
         zombie.discard();
         discard(player);
         helper.succeed();

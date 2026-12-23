@@ -18,6 +18,7 @@ public class FollowSummonerGoal extends Goal {
     private static final double START_DISTANCE = 10.0D;
     private static final double STOP_DISTANCE = 4.0D;
     private static final double TELEPORT_DISTANCE = 24.0D;
+    private static final int[] TELEPORT_HEIGHTS = {0, 1, -1};
 
     private final Mob mob;
     private Player owner;
@@ -77,25 +78,38 @@ public class FollowSummonerGoal extends Goal {
         }
     }
 
-    /** Tries a few spots around the owner with room for the mob and (unless it flies) ground under it. */
+    /**
+     * Tries a few spots around the owner with room for the mob and (unless it flies) ground under it,
+     * each at the owner's height, one block up and one block down.
+     */
     private boolean teleportNear(Player owner) {
         RandomSource random = mob.getRandom();
         BlockPos center = owner.blockPosition();
         for (int attempt = 0; attempt < 10; attempt++) {
-            BlockPos pos = center.offset(random.nextIntBetweenInclusive(-3, 3), random.nextIntBetweenInclusive(-1, 1), random.nextIntBetweenInclusive(-3, 3));
-            if (Math.abs(pos.getX() - center.getX()) < 2 && Math.abs(pos.getZ() - center.getZ()) < 2) {
+            int dx = random.nextIntBetweenInclusive(-3, 3);
+            int dz = random.nextIntBetweenInclusive(-3, 3);
+            if (Math.abs(dx) < 2 && Math.abs(dz) < 2) {
                 continue; // not on top of the owner
             }
-            BlockPos below = pos.below();
-            boolean ground = mob instanceof Vex || !mob.level().getBlockState(below).getCollisionShape(mob.level(), below).isEmpty();
-            double x = pos.getX() + 0.5D;
-            double z = pos.getZ() + 0.5D;
-            if (ground && mob.level().noCollision(mob, mob.getBoundingBox().move(x - mob.getX(), pos.getY() - mob.getY(), z - mob.getZ()))) {
-                mob.snapTo(x, pos.getY(), z, mob.getYRot(), mob.getXRot());
-                mob.getNavigation().stop();
-                return true;
+            for (int dy : TELEPORT_HEIGHTS) {
+                if (tryTeleport(center.offset(dx, dy, dz))) {
+                    return true;
+                }
             }
         }
         return false;
+    }
+
+    private boolean tryTeleport(BlockPos pos) {
+        BlockPos below = pos.below();
+        boolean ground = mob instanceof Vex || !mob.level().getBlockState(below).getCollisionShape(mob.level(), below).isEmpty();
+        double x = pos.getX() + 0.5D;
+        double z = pos.getZ() + 0.5D;
+        if (!ground || !mob.level().noCollision(mob, mob.getBoundingBox().move(x - mob.getX(), pos.getY() - mob.getY(), z - mob.getZ()))) {
+            return false;
+        }
+        mob.snapTo(x, pos.getY(), z, mob.getYRot(), mob.getXRot());
+        mob.getNavigation().stop();
+        return true;
     }
 }
