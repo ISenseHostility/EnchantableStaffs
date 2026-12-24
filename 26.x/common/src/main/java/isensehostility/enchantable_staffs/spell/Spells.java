@@ -86,7 +86,7 @@ import static isensehostility.enchantable_staffs.spell.SpellFeedback.fail;
  */
 public final class Spells {
     public static final String DRACONIC_LEVEL_TAG = "enchantable_staffs:draconic_fireball";
-    /** Marks lightning bolts, fireballs and wither skulls that a staff made. */
+    /** Marks lightning bolts, projectiles, evoker fangs and dragon's breath that a staff made. */
     public static final String SPELL_ENTITY_TAG = "enchantable_staffs:spell";
     private static final int TARGET_RANGE = 100;
     private static final int SHORT_TARGET_RANGE = 50;
@@ -311,7 +311,7 @@ public final class Spells {
         Vec3 origin = ModUtils.projectileOrigin(player, direction);
         LargeFireball fireball = new LargeFireball(c.level(), player, direction, c.spellLevel());
         fireball.setPos(origin);
-        markSpellEntity(fireball); // LargeFireballMixin: follows spellsBreakBlocks instead of mobGriefing
+        markSpellEntity(fireball); // LargeFireballMixin: follows spellsBreakBlocks instead of mobGriefing; it also spares who it must
         c.level().addFreshEntity(fireball);
         ModUtils.soundAt(c.level(), player, SoundEvents.FIRECHARGE_USE);
         ModUtils.particles(c.level(), ParticleTypes.FLAME, origin);
@@ -325,6 +325,7 @@ public final class Spells {
         DragonFireball fireball = new DragonFireball(c.level(), player, direction);
         fireball.setPos(origin);
         Balm.hooks().getPersistentData(fireball).putInt(DRACONIC_LEVEL_TAG, c.spellLevel());
+        markSpellEntity(fireball); // DragonFireballMixin: the breath it leaves is marked too, so it spares who it must
         c.level().addFreshEntity(fireball);
         ModUtils.soundAt(c.level(), player, SoundEvents.ENDER_DRAGON_SHOOT);
         ModUtils.particles(c.level(), ParticleTypes.PORTAL, origin);
@@ -336,8 +337,9 @@ public final class Spells {
         int power = Balm.hooks().getPersistentData(fireball).getIntOr(DRACONIC_LEVEL_TAG, 0);
         if (power > 0) {
             boolean breakBlocks = mayBreakBlocks(fireball);
-            fireball.level().explode(fireball.getOwner(), fireball.getX(), fireball.getY(), fireball.getZ(), power, breakBlocks,
-                    breakBlocks ? Level.ExplosionInteraction.BLOCK : Level.ExplosionInteraction.NONE);
+            Entity owner = fireball.getOwner();
+            SpellExplosions.explode(owner, () -> fireball.level().explode(owner, fireball.getX(), fireball.getY(), fireball.getZ(), power, breakBlocks,
+                    breakBlocks ? Level.ExplosionInteraction.BLOCK : Level.ExplosionInteraction.NONE));
         }
     }
 
@@ -349,7 +351,7 @@ public final class Spells {
         BlockPos at = hit.getBlockPos().relative(hit.getDirection());
         Vec3 pos = Vec3.atCenterOf(at);
         Level.ExplosionInteraction interaction = ModUtils.spellMayBreakBlocks(c.player(), at) ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE;
-        c.level().explode(c.player(), pos.x, pos.y, pos.z, c.spellLevel() + 0.5F, interaction);
+        SpellExplosions.explode(c.player(), () -> c.level().explode(c.player(), pos.x, pos.y, pos.z, c.spellLevel() + 0.5F, interaction));
         return true;
     }
 
@@ -363,7 +365,7 @@ public final class Spells {
         if (player.isShiftKeyDown()) {
             skull.setDangerous(true);
         }
-        markSpellEntity(skull); // WitherSkullMixin: follows spellsBreakBlocks instead of mobGriefing
+        markSpellEntity(skull); // WitherSkullMixin: follows spellsBreakBlocks instead of mobGriefing; it also spares who it must
         c.level().addFreshEntity(skull);
         ModUtils.particles(c.level(), ParticleTypes.DAMAGE_INDICATOR, player.getX(), player.getY() + 1.0D, player.getZ());
         return true;
@@ -398,7 +400,12 @@ public final class Spells {
     }
 
     static boolean healingRay(SpellContext c) {
-        for (LivingEntity target : breath(c, 12, ParticleTypes.HAPPY_VILLAGER)) {
+        List<LivingEntity> targets = breath(c, 12, ParticleTypes.HAPPY_VILLAGER);
+        targets.removeIf(target -> !SpellTargets.isHealable(c.player(), target));
+        if (targets.isEmpty()) {
+            return fail(c, Reason.NOBODY_TO_HEAL);
+        }
+        for (LivingEntity target : targets) {
             target.heal(4.0F);
             target.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 200), c.player());
         }
@@ -464,7 +471,7 @@ public final class Spells {
     static boolean areaHeal(SpellContext c) {
         boolean healed = false;
         for (LivingEntity entity : c.level().getEntitiesOfClass(LivingEntity.class, ModUtils.box(c.player().position(), c.range(15)))) {
-            if (entity.isAlive() && entity.getHealth() < entity.getMaxHealth()) {
+            if (entity.isAlive() && entity.getHealth() < entity.getMaxHealth() && SpellTargets.isHealable(c.player(), entity)) {
                 entity.heal(4.0F);
                 ModUtils.particlesAtEyes(c.level(), ParticleTypes.HAPPY_VILLAGER, entity);
                 healed = true;
@@ -765,7 +772,7 @@ public final class Spells {
             return fail(c, Reason.NO_BLOCK, Mth.floor(c.range(SHORT_TARGET_RANGE)));
         }
         Vec3 pos = hit.getLocation();
-        c.level().addFreshEntity(new EvokerFangs(c.level(), pos.x, pos.y, pos.z, player.getYRot() * Mth.DEG_TO_RAD, 0, player));
+        summonFang(c, pos.x, pos.y, pos.z, player.getYRot() * Mth.DEG_TO_RAD, 0);
         ModUtils.particles(c.level(), ParticleTypes.CAMPFIRE_COSY_SMOKE, player.getX(), player.getY() + 1.0D, player.getZ());
         ModUtils.soundAt(c.level(), player, SoundEvents.EVOKER_CAST_SPELL);
         return true;
@@ -777,8 +784,7 @@ public final class Spells {
         for (int[] offset : RING) {
             BlockPos pos = ModUtils.surfaceAt(c.level(), player.getX() + offset[0], player.getZ() + offset[1], player.getY());
             warmup++;
-            c.level().addFreshEntity(new EvokerFangs(c.level(), pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
-                    (float) Mth.atan2(offset[1], offset[0]), warmup, player));
+            summonFang(c, pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, (float) Mth.atan2(offset[1], offset[0]), warmup);
         }
         ModUtils.particles(c.level(), ParticleTypes.CAMPFIRE_COSY_SMOKE, player.getX(), player.getY() + 1.0D, player.getZ());
         ModUtils.soundAt(c.level(), player, SoundEvents.EVOKER_CAST_SPELL);
@@ -843,8 +849,14 @@ public final class Spells {
         } while (pos.getY() >= Mth.floor(minY) - 1);
 
         if (found) {
-            level.addFreshEntity(new EvokerFangs(level, x, pos.getY() + top, z, rotation, warmup, c.player()));
+            summonFang(c, x, pos.getY() + top, z, rotation, warmup);
         }
+    }
+
+    private static void summonFang(SpellContext c, double x, double y, double z, float rotation, int warmup) {
+        EvokerFangs fang = new EvokerFangs(c.level(), x, y, z, rotation, warmup, c.player());
+        markSpellEntity(fang); // EntityMixin: it spares whoever the caster may not harm
+        c.level().addFreshEntity(fang);
     }
 
     // ---------------------------------------------------------------- helpers
@@ -853,7 +865,7 @@ public final class Spells {
         Balm.hooks().getPersistentData(entity).putBoolean(SPELL_ENTITY_TAG, true);
     }
 
-    /** Whether a staff made this lightning bolt, fireball or wither skull. */
+    /** Whether a staff made this lightning bolt, projectile, evoker fang or cloud of dragon's breath. */
     public static boolean isSpellEntity(Entity entity) {
         return Balm.hooks().getPersistentData(entity).getBooleanOr(SPELL_ENTITY_TAG, false);
     }

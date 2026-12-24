@@ -84,6 +84,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
@@ -95,6 +97,8 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 
@@ -134,7 +138,11 @@ public class StaffGameTests implements FabricGameTest {
                 player.setItemInHand(InteractionHand.OFF_HAND, cursed);
             }
             case MAGICAL_STRENGTHENING -> player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.DIAMOND_SWORD));
-            case FLAME_BREATH, FREEZE_BREATH, DRAGON_BREATH, HEALING_RAY -> player.setXRot(10.0F);
+            case FLAME_BREATH, FREEZE_BREATH, DRAGON_BREATH -> player.setXRot(10.0F);
+            case HEALING_RAY -> {
+                player.setXRot(10.0F);
+                FriendlyMobs.makeFriendly(zombie); // it doesn't heal hostile ones
+            }
             case SPECTRAL_WINGS -> player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
             default -> {
             }
@@ -591,17 +599,187 @@ public class StaffGameTests implements FabricGameTest {
         helper.succeed();
     }
 
+    // ------------------------------------------------------------------ 3.5.0
+
+    /** Fangs only look at teams in vanilla, so they bit the caster's pets and summons. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 100)
+    public void fangsSpareProtected(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 60.0F); // looks at block (4, 0, 5)
+        TamableAnimal wolf = helper.spawn(EntityType.WOLF, 4, 1, 5);
+        wolf.tame(player);
+        Creeper friendly = helper.spawn(EntityType.CREEPER, 4, 1, 5);
+        FriendlyMobs.makeFriendly(friendly);
+        Creeper enemy = helper.spawn(EntityType.CREEPER, 4, 1, 5);
+        for (Mob mob : List.<Mob>of(wolf, friendly, enemy)) {
+            mob.setNoAi(true);
+        }
+        check(cast(helper, player, staff(SpellType.BITE), SpellType.BITE), "bite failed");
+        helper.succeedWhen(() -> {
+            check(enemy.getHealth() < enemy.getMaxHealth(), "the fang should bite the enemy");
+            check(wolf.getHealth() == wolf.getMaxHealth(), "the fang must spare the caster's pet");
+            check(friendly.getHealth() == friendly.getMaxHealth(), "the fang must spare friendly summons");
+            discard(player);
+        });
+    }
+
+    /** No damage, no knockback and no Wither, even when the projectile hits the pet itself. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void spellExplosionsSpareProtected(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 60.0F);
+        TamableAnimal wolf = helper.spawn(EntityType.WOLF, 3, 1, 5);
+        wolf.tame(player);
+        Creeper friendly = helper.spawn(EntityType.CREEPER, 5, 1, 5);
+        FriendlyMobs.makeFriendly(friendly);
+        for (Mob mob : List.<Mob>of(wolf, friendly)) {
+            mob.setNoAi(true);
+            mob.setDeltaMovement(Vec3.ZERO);
+        }
+        Map<SpellType, Class<? extends Projectile>> spells = new LinkedHashMap<>();
+        spells.put(SpellType.EXPLOSION, null);
+        spells.put(SpellType.FIREBALL, LargeFireball.class);
+        spells.put(SpellType.WITHER_SKULL, WitherSkull.class);
+        spells.put(SpellType.DRACONIC_FIREBALL, DragonFireball.class);
+        spells.forEach((type, projectile) -> {
+            Creeper enemy = helper.spawn(EntityType.CREEPER, 4, 1, 6);
+            enemy.setNoAi(true);
+            if (projectile == null) {
+                check(cast(helper, player, staff(type), type), type.getId() + " failed");
+            } else {
+                castAndLand(helper, player, type, projectile, new EntityHitResult(wolf));
+            }
+            check(enemy.getHealth() < enemy.getMaxHealth(), type.getId() + " should hurt the enemy");
+            check(wolf.getHealth() == wolf.getMaxHealth(), type.getId() + " must spare the caster's pet");
+            check(friendly.getHealth() == friendly.getMaxHealth(), type.getId() + " must spare friendly summons");
+            check(wolf.getDeltaMovement().equals(Vec3.ZERO) && friendly.getDeltaMovement().equals(Vec3.ZERO), type.getId() + " must not throw them around");
+            check(!wolf.hasEffect(MobEffects.WITHER), type.getId() + " must not wither the pet");
+            enemy.discard();
+        });
+
+        // Only spells do: anyone else's explosion hurts them as always.
+        helper.getLevel().explode(null, wolf.getX(), wolf.getY(), wolf.getZ(), 1.0F, Level.ExplosionInteraction.NONE);
+        check(wolf.getHealth() < wolf.getMaxHealth(), "an explosion that is no spell should hurt the pet");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 100)
+    public void draconicBreathSparesProtected(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 60.0F);
+        TamableAnimal wolf = helper.spawn(EntityType.WOLF, 4, 1, 6);
+        wolf.tame(player);
+        wolf.setNoAi(true);
+        castAndLand(helper, player, SpellType.DRACONIC_FIREBALL, DragonFireball.class, new EntityHitResult(wolf));
+        Creeper enemy = helper.spawn(EntityType.CREEPER, 4, 1, 6); // after the explosion, so only the breath can hurt it
+        enemy.setNoAi(true);
+        helper.succeedWhen(() -> {
+            check(enemy.getHealth() < enemy.getMaxHealth(), "the breath should hurt the enemy");
+            check(wolf.getHealth() == wolf.getMaxHealth(), "the breath must spare the caster's pet");
+            discard(player);
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void healingSpellsSkipHostiles(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 10.0F);
+        player.setGameMode(GameType.SURVIVAL); // nothing attacks a creative player
+        Zombie enemy = helper.spawn(EntityType.ZOMBIE, 4, 1, 6);
+        Zombie friendly = helper.spawn(EntityType.ZOMBIE, 3, 1, 6);
+        FriendlyMobs.makeFriendly(friendly);
+        Mob cow = helper.spawn(EntityType.COW, 5, 1, 6);
+        TamableAnimal angry = helper.spawn(EntityType.WOLF, 4, 1, 7);
+        for (Mob mob : List.<Mob>of(enemy, friendly, cow, angry)) {
+            mob.setNoAi(true);
+            mob.setHealth(2.0F);
+        }
+        angry.setTarget(player);
+
+        check(cast(helper, player, staff(SpellType.AREA_HEAL), SpellType.AREA_HEAL), "area heal failed");
+        check(friendly.getHealth() == 6.0F && cow.getHealth() == 6.0F, "area heal should heal summons and animals");
+        check(enemy.getHealth() == 2.0F, "area heal must not heal monsters");
+        check(angry.getHealth() == 2.0F, "area heal must not heal whatever attacks the caster");
+
+        check(cast(helper, player, staff(SpellType.HEALING_RAY), SpellType.HEALING_RAY), "healing ray failed");
+        check(friendly.getHealth() == 10.0F && cow.getHealth() == 10.0F, "healing ray should heal summons and animals");
+        check(enemy.getHealth() == 2.0F && !enemy.hasEffect(MobEffects.ABSORPTION), "healing ray must not help monsters");
+        check(angry.getHealth() == 2.0F, "healing ray must not heal whatever attacks the caster");
+
+        friendly.discard();
+        cow.discard();
+        check(!cast(helper, player, staff(SpellType.HEALING_RAY), SpellType.HEALING_RAY), "healing ray should fizzle with only hostiles in its way");
+        check(!cast(helper, player, staff(SpellType.AREA_HEAL), SpellType.AREA_HEAL), "area heal should fizzle with only hostiles hurt");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void spectralWingsLetYouDownGently(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0.0F);
+        check(SpectralWings.activate(player), "wings failed");
+        runOutOfWings(player);
+        check(!player.hasEffect(MobEffects.SLOW_FALLING), "no Slow Falling for someone on the ground");
+
+        check(SpectralWings.activate(player), "wings failed");
+        player.startFallFlying();
+        runOutOfWings(player);
+        check(player.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), "the wings should be gone");
+        check(player.hasEffect(MobEffects.SLOW_FALLING), "someone gliding should get Slow Falling when the wings vanish");
+        player.removeEffect(MobEffects.SLOW_FALLING);
+
+        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
+        check(SpectralWings.activate(player), "wings failed");
+        player.startFallFlying();
+        runOutOfWings(player);
+        check(!player.hasEffect(MobEffects.SLOW_FALLING), "someone who gets their own elytra back can keep gliding");
+        discard(player);
+        helper.succeed();
+    }
+
+    /** Curse of Binding doesn't hold in creative: recasting after taking the wings off deleted the chestplate they replaced. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void spectralWingsTakenOffKeepTheChestplate(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0.0F);
+        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+        check(SpectralWings.activate(player), "wings failed");
+        player.getInventory().add(player.getItemBySlot(EquipmentSlot.CHEST).copy());
+        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+
+        check(SpectralWings.activate(player), "recasting without the wings on failed");
+        check(player.getInventory().contains(new ItemStack(Items.DIAMOND_CHESTPLATE)), "the first chestplate must come back");
+        check(SpectralWings.isWings(player.getItemBySlot(EquipmentSlot.CHEST)), "the new wings should be on");
+        runOutOfWings(player);
+        check(player.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE), "the second chestplate must come back");
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            check(!SpectralWings.isWings(player.getInventory().getItem(slot)), "no wings may be left behind");
+        }
+        discard(player);
+        helper.succeed();
+    }
+
+    private static void runOutOfWings(ServerPlayer player) {
+        for (int i = 0; i < SpectralWings.DURATION; i++) {
+            SpectralWings.tick(player);
+        }
+    }
+
     /** Casts a projectile spell straight down and makes it hit the floor under the caster right away. */
     private static void castAndLand(GameTestHelper helper, ServerPlayer player, SpellType type, Class<? extends Projectile> projectileClass) {
+        BlockPos floor = helper.absolutePos(new BlockPos(4, 0, 4));
+        castAndLand(helper, player, type, projectileClass, new BlockHitResult(Vec3.atCenterOf(floor).add(0.0, 0.5, 0.0), Direction.UP, floor, false));
+    }
+
+    private static void castAndLand(GameTestHelper helper, ServerPlayer player, SpellType type, Class<? extends Projectile> projectileClass, HitResult hit) {
         check(cast(helper, player, staff(type), type), type.getId() + " failed");
         List<? extends Projectile> projectiles = helper.getLevel().getEntitiesOfClass(projectileClass, around(player, 8), Entity::isAlive);
         check(projectiles.size() == 1, "expected one " + type.getId() + " projectile, found " + projectiles.size());
         Projectile projectile = projectiles.get(0);
-        BlockPos floor = helper.absolutePos(new BlockPos(4, 0, 4));
         try {
             Method onHit = Projectile.class.getDeclaredMethod("onHit", HitResult.class);
             onHit.setAccessible(true);
-            onHit.invoke(projectile, new BlockHitResult(Vec3.atCenterOf(floor).add(0.0, 0.5, 0.0), Direction.UP, floor, false));
+            onHit.invoke(projectile, hit);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
@@ -854,12 +1032,12 @@ public class StaffGameTests implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
     public void greedValuesComeFromData(GameTestHelper helper) {
-        check(GreedValues.value(new ItemStack(Items.DIAMOND)) == 5, "diamond should give 5, got " + GreedValues.value(new ItemStack(Items.DIAMOND)));
-        check(GreedValues.value(new ItemStack(Items.NETHERITE_INGOT)) == 100, "netherite ingot should give 100");
-        check(GreedValues.value(new ItemStack(Items.CHARCOAL)) == 1, "charcoal should give 1");
+        check(GreedValues.value(new ItemStack(Items.DIAMOND)) == 100, "diamond should give 100, got " + GreedValues.value(new ItemStack(Items.DIAMOND)));
+        check(GreedValues.value(new ItemStack(Items.NETHERITE_INGOT)) == 1000, "netherite ingot should give 1000");
+        check(GreedValues.value(new ItemStack(Items.CHARCOAL)) == 10, "charcoal should give 10");
         check(GreedValues.value(new ItemStack(Items.DIRT)) == 0, "dirt must be worth nothing");
-        check(ModifierLogic.feedValue(StaffModifier.GREED, new ItemStack(Items.IRON_INGOT)) == 2, "iron ingot should give a Greed staff 2");
-        check(ModifierLogic.feedValue(StaffModifier.GLUTTONY, new ItemStack(Items.BREAD)) == 2, "bread should give a Gluttony staff 2");
+        check(ModifierLogic.feedValue(StaffModifier.GREED, new ItemStack(Items.IRON_INGOT)) == 20, "iron ingot should give a Greed staff 20");
+        check(ModifierLogic.feedValue(StaffModifier.GLUTTONY, new ItemStack(Items.BREAD)) == 25, "bread should give a Gluttony staff 25");
         check(ModifierLogic.feedValue(StaffModifier.GLUTTONY, new ItemStack(Items.IRON_INGOT)) == 0, "Gluttony must not eat iron");
         check(ModifierLogic.feedValue(StaffModifier.ENVY, new ItemStack(Items.DIAMOND)) == 0, "only Greed and Gluttony are fed");
         helper.succeed();
@@ -878,9 +1056,9 @@ public class StaffGameTests implements FabricGameTest {
 
         ChargeManager.setCharge(player, 0);
         ModifierLogic.onLeftClick(player);
-        check(ChargeManager.getCharge(player) == 2 && player.getOffhandItem().getCount() == 63, "a click feeds one ingot");
+        check(ChargeManager.getCharge(player) == 20 && player.getOffhandItem().getCount() == 63, "a click feeds one ingot");
 
-        ChargeManager.setCharge(player, max - 9);
+        ChargeManager.setCharge(player, max - 90);
         player.setShiftKeyDown(true);
         ModifierLogic.onLeftClick(player);
         check(ChargeManager.getCharge(player) == max, "sneaking should fill the charge up, got " + ChargeManager.getCharge(player) + "/" + max);
@@ -889,13 +1067,13 @@ public class StaffGameTests implements FabricGameTest {
         ChargeManager.setCharge(player, 0);
         player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.DIAMOND, 3));
         ModifierLogic.onLeftClick(player);
-        check(ChargeManager.getCharge(player) == 15 && player.getOffhandItem().isEmpty(), "sneaking with too few items should feed them all");
+        check(ChargeManager.getCharge(player) == 300 && player.getOffhandItem().isEmpty(), "sneaking with too few items should feed them all");
 
         ItemStack gluttony = greed.copy();
         StaffModifier.set(gluttony, StaffModifier.GLUTTONY);
         player.setItemInHand(InteractionHand.MAIN_HAND, gluttony);
         player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.BREAD, 16));
-        ChargeManager.setCharge(player, max - 3);
+        ChargeManager.setCharge(player, max - 40);
         ModifierLogic.onLeftClick(player);
         check(ChargeManager.getCharge(player) == max && player.getOffhandItem().getCount() == 14, "Gluttony should eat 2 bread to fill up");
         player.setShiftKeyDown(false);

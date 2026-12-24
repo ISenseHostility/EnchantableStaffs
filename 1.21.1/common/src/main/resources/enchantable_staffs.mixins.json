@@ -11,6 +11,8 @@
     "EnchantmentHelperMixin",
     "EnchantmentMixin",
     "EnchantRandomlyFunctionMixin",
+    "EntityMixin",
+    "ExplosionMixin",
     "ItemStackMixin",
     "LargeFireballMixin",
     "LightningBoltMixin",

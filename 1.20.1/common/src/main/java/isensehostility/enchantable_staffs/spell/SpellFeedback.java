@@ -42,6 +42,7 @@ public final class SpellFeedback {
         CANNOT_GROW,
         FULL_HEALTH,
         NOBODY_HURT,
+        NOBODY_TO_HEAL,
         NO_CURSES,
         NO_HARMFUL_EFFECTS,
         NO_CREATURES,

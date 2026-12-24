@@ -9,6 +9,8 @@
     "CriteriaTriggersInvoker",
     "DragonFireballMixin",
     "EnchantmentHelperMixin",
+    "EntityMixin",
+    "ExplosionMixin",
     "ItemStackMixin",
     "LargeFireballMixin",
     "LightningBoltMixin",

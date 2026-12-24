@@ -20,6 +20,8 @@ public final class ModifierLogic {
     public static final float ENVY_MIN_ATTACK_STRENGTH = 0.9F;
     /** Ticks before Envy can steal from the same creature again. */
     public static final int ENVY_COOLDOWN = 40;
+    /** Charge Gluttony gets for each hunger point (half a drumstick) of food. */
+    public static final int CHARGE_PER_HUNGER = 5;
 
     private ModifierLogic() {
     }
@@ -86,7 +88,7 @@ public final class ModifierLogic {
         }
         if (modifier == StaffModifier.GLUTTONY) {
             FoodProperties food = stack.isEdible() ? stack.getItem().getFoodProperties() : null;
-            return food != null ? (int) Math.ceil(food.getNutrition() / 4.0D) : 0;
+            return food != null ? food.getNutrition() * CHARGE_PER_HUNGER : 0;
         }
         if (modifier == StaffModifier.GREED) {
             return GreedValues.value(stack);

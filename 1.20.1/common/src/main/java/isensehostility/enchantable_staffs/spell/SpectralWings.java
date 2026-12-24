@@ -1,12 +1,18 @@
 package isensehostility.enchantable_staffs.spell;
 
 import isensehostility.enchantable_staffs.charge.ChargeManager;
+import isensehostility.enchantable_staffs.util.ModUtils;
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ElytraItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -15,13 +21,18 @@ import net.minecraft.world.item.enchantment.Enchantments;
 /**
  * Temporary elytra. The chestplate it replaces is stored on the player and
  * always comes back: on expiry, on death (so it drops or is kept as usual)
- * and after relogging.
+ * and after relogging. The last seconds are counted down, and someone still in
+ * the air when the wings vanish floats down.
  */
 public final class SpectralWings {
     public static final String WINGS_TAG = "enchantable_staffs:spectral_wings";
     private static final String TICKS = "spectral_wings_ticks";
     private static final String SAVED_CHEST = "spectral_wings_chest";
     public static final int DURATION = 800;
+    /** From here on, the player is told every second how long the wings last. */
+    public static final int WARNING = 100;
+    /** Slow Falling for someone whose wings vanish in mid-air. */
+    public static final int SLOW_FALLING = 200;
 
     private SpectralWings() {
     }
@@ -36,6 +47,12 @@ public final class SpectralWings {
         if (isWings(chest)) {
             data.putInt(TICKS, DURATION);
             return true;
+        }
+        if (data.contains(TICKS) || data.contains(SAVED_CHEST)) {
+            // The wings were taken off (binding doesn't hold in creative): give back what they replaced first.
+            removeWings(player);
+            restoreChest(player);
+            chest = player.getItemBySlot(EquipmentSlot.CHEST);
         }
         if (!chest.isEmpty() && EnchantmentHelper.hasBindingCurse(chest) && !player.isCreative()) {
             return false;
@@ -62,9 +79,24 @@ public final class SpectralWings {
         int ticks = data.getInt(TICKS) - 1;
         if (ticks > 0) {
             data.putInt(TICKS, ticks);
-        } else {
-            removeWings(player);
-            restoreChest(player);
+            if (ticks <= WARNING && ticks % 20 == 0 && isWings(player.getItemBySlot(EquipmentSlot.CHEST))) {
+                warn(player, ticks);
+            }
+            return;
+        }
+        boolean inTheAir = player.isFallFlying() || player.fallDistance > player.getMaxFallDistance();
+        removeWings(player);
+        restoreChest(player);
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        if (inTheAir && !(chest.getItem() instanceof ElytraItem)) {
+            player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, SLOW_FALLING));
+        }
+    }
+
+    private static void warn(ServerPlayer player, int ticks) {
+        player.displayClientMessage(Component.translatable("message.enchantable_staffs.wings_ending", ticks / 20).withStyle(ChatFormatting.LIGHT_PURPLE), true);
+        if (ticks == WARNING) {
+            ModUtils.soundAt(player.level(), player, SoundEvents.PHANTOM_FLAP);
         }
     }
 
