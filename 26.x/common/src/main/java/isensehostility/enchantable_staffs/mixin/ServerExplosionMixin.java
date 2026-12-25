@@ -20,7 +20,8 @@ public abstract class ServerExplosionMixin {
     @Final
     private Entity source;
 
-    @ModifyExpressionValue(method = "hurtEntities", at = @At(value = "INVOKE",
+    // "*": every method with this name. NeoForge moves the code to an overload and leaves a method that calls it.
+    @ModifyExpressionValue(method = "hurtEntities*", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/level/ServerLevel;getEntities(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;"))
     private List<Entity> enchantableStaffs$spareProtected(List<Entity> inRange) {
         return SpellExplosions.affected(this.source, inRange);

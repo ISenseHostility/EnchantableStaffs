@@ -77,6 +77,9 @@ dependencies {
         runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
     } else if (findProperty('viewer') == 'rei') {
         runtimeOnly fg.deobf("me.shedaniel:RoughlyEnoughItems-forge:${rei_version}")
+        // fg.deobf leaves out the libraries REI needs
+        runtimeOnly fg.deobf("dev.architectury:architectury-forge:${architectury_version}")
+        runtimeOnly fg.deobf("me.shedaniel.cloth:cloth-config-forge:11.0.99")
     } else if (findProperty('viewer') == 'emi') {
         runtimeOnly fg.deobf("dev.emi:emi-forge:${emi_version}")
     }
