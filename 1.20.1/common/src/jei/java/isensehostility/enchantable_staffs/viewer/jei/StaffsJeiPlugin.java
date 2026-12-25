@@ -7,8 +7,6 @@ import isensehostility.enchantable_staffs.viewer.ViewerRecipes;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
-import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
-import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.ISubtypeRegistration;
@@ -16,7 +14,6 @@ import mezz.jei.api.registration.IVanillaCategoryExtensionRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.SmithingRecipe;
 
@@ -33,17 +30,8 @@ public final class StaffsJeiPlugin implements IModPlugin {
 
     @Override
     public void registerItemSubtypes(ISubtypeRegistration registration) {
-        registration.registerSubtypeInterpreter(ModItems.SCROLL.get(), new ISubtypeInterpreter<>() {
-            @Override
-            public Object getSubtypeData(ItemStack stack, UidContext context) {
-                return ViewerRecipes.scrollSubtype(stack);
-            }
-
-            @Override
-            public String getLegacyStringSubtypeInfo(ItemStack stack, UidContext context) {
-                return ViewerRecipes.scrollSubtype(stack).toString();
-            }
-        });
+        // Newer JEI versions deprecate this for ISubtypeInterpreter, which older ones don't have.
+        registration.registerSubtypeInterpreter(ModItems.SCROLL.get(), (stack, context) -> stack.getEnchantmentTags().toString());
     }
 
     @Override
