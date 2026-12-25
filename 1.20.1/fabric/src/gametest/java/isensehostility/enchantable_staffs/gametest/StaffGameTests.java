@@ -20,6 +20,7 @@ import isensehostility.enchantable_staffs.charge.StaffEnchantment;
 import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.config.StaffConfig;
 import isensehostility.enchantable_staffs.entity.FriendlyMobs;
+import isensehostility.enchantable_staffs.item.ScrollItem;
 import isensehostility.enchantable_staffs.item.ScrollApplication;
 import isensehostility.enchantable_staffs.registry.ModEffects;
 import isensehostility.enchantable_staffs.registry.ModEnchantments;
@@ -37,6 +38,7 @@ import net.blay09.mods.balm.api.Balm;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
@@ -68,6 +70,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.WitherSkull;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionBrewing;
@@ -1405,6 +1408,19 @@ public class StaffGameTests implements FabricGameTest {
             helper.setBlock(4, y, 3, Blocks.STONE);
             helper.setBlock(3, y, 4, Blocks.STONE);
         }
+    }
+
+    /** Balm only lists plain items, so the scrolls with a spell on them are added separately. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void creativeTabListsEverySpell(GameTestHelper helper) {
+        CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(ModItems.CREATIVE_TAB);
+        tab.buildContents(new CreativeModeTab.ItemDisplayParameters(helper.getLevel().enabledFeatures(), false, helper.getLevel().registryAccess()));
+        for (SpellType type : SpellType.values()) {
+            ItemStack scroll = ScrollItem.of(type);
+            helper.assertTrue(tab.getDisplayItems().stream().filter(stack -> ItemStack.matches(stack, scroll)).count() == 1, type + " should be in the tab once");
+            helper.assertTrue(tab.getSearchTabDisplayItems().stream().anyMatch(stack -> ItemStack.matches(stack, scroll)), type + " should be found by searching");
+        }
+        helper.succeed();
     }
 
     /** A caster three blocks east of (4, 1, 4), looking west and down at the floor under it. */

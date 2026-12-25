@@ -33,6 +33,7 @@ Enchantable Staffs adds magic staffs that cast spells. Spells are enchantments: 
 <img src="docs/images/icons/gem.png" width="32" height="32" align="top" alt=""> **Staff modifiers** from the smithing table that change how a staff gathers charge.  
 <img src="docs/images/icons/potion.png" width="32" height="32" align="top" alt=""> **Charge potions** to raise, lower and refill your charge.  
 <img src="docs/images/icons/gear.png" width="32" height="32" align="top" alt=""> **Server config** for every cost and spell, synced to every player who joins.  
+<img src="docs/images/icons/book.png" width="32" height="32" align="top" alt=""> **Recipe viewer support** for JEI, REI and EMI: staff modifiers, scrolls and a page about every spell.  
 <img src="docs/images/icons/star.png" width="32" height="32" align="top" alt=""> **Advancements** to guide you from your first staff to Staff Master, and casting challenges up to Archmage.  
 
 <p align="center"><img src="docs/images/headers/staffs.png" alt="Staffs" width="860"></p>
@@ -60,7 +61,7 @@ Spells can be found in enchanting tables, on enchanted books (loot and librarian
 
 | Spell | Max | Charge | Element | Effect |
 |---|:---:|:---:|---|---|
-| **Area Heal** | I | 300 | Pure | Heals every creature within 15 blocks, including you, for 2 hearts. |
+| **Area Heal** | I | 300 | Pure | Heals you and every creature within 15 blocks for 2 hearts, except hostile ones. |
 | **Bite** | I | 100 | Summon | Summons a single evoker fang on the block you are looking at, up to 50 blocks away. |
 | **Cleansing** | I | 400 | Pure | Removes all curses from the item in your off-hand. |
 | **Conversion** | I | 300 | Undead | Turns undead monsters within 30 blocks into allies. |
@@ -81,14 +82,14 @@ Spells can be found in enchanting tables, on enchanted books (loot and librarian
 | **Glow** | I | 80 | Pure | Makes every creature within 30 blocks, except you, glow for 10 seconds. |
 | **Greater Heal** | I | 100 | Pure | Heals you for 3 hearts. |
 | **Heal** | II | 100 | Pure | Heals you for 1 heart per level. |
-| **Healing Ray** | I | 120 | Pure | Heals every creature in a line up to 12 blocks ahead for 2 hearts. |
+| **Healing Ray** | I | 120 | Pure | Heals every creature in a line up to 12 blocks ahead for 2 hearts, except hostile ones. |
 | **Lightning Bolt** | I | 100 | Lightning | Calls down a lightning bolt on the block you are looking at, up to 100 blocks away. |
 | **Lightning Circle** | I | 200 | Lightning | Calls down a circle of lightning bolts around you. |
 | **Magical Strengthening** | IV | 900 | - | Enchants the weapon in your off-hand with Magical Strengthening for 30 seconds. |
 | **Necromancy** | I | 100 | Undead | Raises an undead monster that fights other monsters for you and follows you. |
 | **Ring of Fangs** | I | 200 | Summon | Summons a ring of evoker fangs around you. |
 | **Ring of Fire** | I | 150 | Fire | Lights a ring of fire around you. |
-| **Spectral Wings** | I | 1000 | Ender | Grants you temporary spectral wings for 40 seconds. Your chestplate is returned when they vanish. |
+| **Spectral Wings** | I | 1000 | Ender | Grants you temporary spectral wings for 40 seconds. The last 5 seconds are counted down, you float down if they vanish in mid-air, and your chestplate is returned. |
 | **Summon Skeleton Horse** | I | 80 | Summon / Undead | Summons a tamed skeleton horse with a saddle. |
 | **Summon Vex** | I | 200 | Summon | Summons a friendly vex that attacks monsters other than creepers and follows you. It fades after 30 to 120 seconds, like an evoker's. |
 | **Teleport** | I | 200 | Ender | Teleports you to the block you are looking at, up to 100 blocks away. |
@@ -118,8 +119,8 @@ Combine a staff with a material in a **smithing table** (no template needed) to 
 |---|---|---|
 | **Cold Affinity** | Blue Ice | Regenerate charge twice as fast in cold biomes. |
 | **Heat Affinity** | Shroomlight | Regenerate charge twice as fast in hot biomes. |
-| **Gluttony** | Cake | Left-click to feed it the food in your off-hand: 1 charge per 4 hunger points, rounded up. Sneak to feed it until your charge is full. |
-| **Greed** | Block of Emerald | Left-click to feed it ores, ingots and gems from your off-hand (coal 1 up to a netherite ingot 100). Sneak to feed it until your charge is full. Datapacks can change the values. |
+| **Gluttony** | Cake | Left-click to feed it the food in your off-hand: 5 charge per hunger point (a loaf of bread gives 25). Sneak to feed it until your charge is full. |
+| **Greed** | Block of Emerald | Left-click to feed it ores, ingots and gems from your off-hand (coal 10, iron 20, a diamond 100, a netherite ingot 1000). Sneak to feed it until your charge is full. Datapacks can change the values. |
 | **Envy** | Eye of Ender | Fully charged melee hits steal charge equal to the target's maximum health, once every 2 seconds per creature. |
 
 <p align="center"><img src="docs/images/headers/charge.png" alt="Charge" width="860"></p>
@@ -159,8 +160,8 @@ Operators (permission level 2) can read and change charge with `/staffs charge g
 ```json
 {
   "values": {
-    "minecraft:diamond": 5,
-    "#c:ingots/silver": 3
+    "minecraft:diamond": 200,
+    "#c:ingots/silver": 30
   }
 }
 ```

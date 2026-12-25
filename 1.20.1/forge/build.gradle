@@ -64,14 +64,35 @@ dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     implementation(fg.deobf("net.blay09.mods:balm-forge:${balm_version}")) { transitive = false }
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+
+    // Recipe viewers: optional for players, and never a dependency of the jar.
+    compileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}") { transitive = false }
+    ["RoughlyEnoughItems-api-forge", "RoughlyEnoughItems-default-plugin-forge"].each {
+        compileOnly("me.shedaniel:$it:${rei_version}") { transitive = false }
+    }
+    compileOnly("dev.architectury:architectury-forge:${architectury_version}") { transitive = false }
+    compileOnly("dev.emi:emi-xplat-mojmap:${emi_version}:api") { transitive = false }
+    // Dev runs with a viewer installed: ./gradlew :forge:runClient -Pviewer=jei (or rei, emi)
+    if (findProperty('viewer') == 'jei') {
+        runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
+    } else if (findProperty('viewer') == 'rei') {
+        runtimeOnly fg.deobf("me.shedaniel:RoughlyEnoughItems-forge:${rei_version}")
+    } else if (findProperty('viewer') == 'emi') {
+        runtimeOnly fg.deobf("dev.emi:emi-forge:${emi_version}")
+    }
 }
+
+// Recipe viewer plugins. They need the viewers' APIs, so they aren't part of common's main source set.
+def viewerSources = ['jei', 'rei', 'emi'].collect { common.file("src/${it}/java") }
 
 tasks.named('compileJava', JavaCompile) {
     source(common.sourceSets.main.java)
+    source(viewerSources)
 }
 
 tasks.named('sourcesJar', Jar) {
     from(common.sourceSets.main.allSource)
+    from(viewerSources)
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 

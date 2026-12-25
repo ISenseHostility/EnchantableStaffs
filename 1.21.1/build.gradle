@@ -27,6 +27,30 @@ subprojects {
             url = 'https://maven.twelveiterations.com/repository/maven-public/'
             content { includeGroup 'net.blay09.mods' }
         }
+        // Recipe viewers, only to compile their plugins against (and for -Pviewer dev runs).
+        maven {
+            name = 'JEI'
+            url = 'https://maven.blamejared.com/'
+            content {
+                includeGroup 'mezz.jei'
+                includeGroupAndSubgroups 'net.mezzdev' // JEI's libraries
+            }
+        }
+        maven {
+            name = 'REI'
+            url = 'https://maven.shedaniel.me/'
+            content { includeGroupAndSubgroups 'me.shedaniel' }
+        }
+        maven {
+            name = 'Architectury' // REI's API mentions its classes
+            url = 'https://maven.architectury.dev/'
+            content { includeGroup 'dev.architectury' }
+        }
+        maven {
+            name = 'EMI'
+            url = 'https://maven.terraformersmc.com/releases/'
+            content { includeGroup 'dev.emi' }
+        }
         mavenCentral()
     }
 

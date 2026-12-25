@@ -63,14 +63,26 @@ dependencies {
     implementation("net.blay09.mods:balm-forge:${balm_version}") { transitive = false }
     // Balm's keybinding library. The Balm jar on CurseForge/Modrinth bundles it; the maven one doesn't.
     runtimeOnly("net.blay09.mods:kuma-api-forge:${kuma_version}") { transitive = false }
+
+    // Recipe viewers: optional for players, and never a dependency of the jar.
+    compileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}") { transitive = false }
+    // Dev runs with a viewer installed: ./gradlew :forge:runClient -Pviewer=jei
+    if (findProperty('viewer') == 'jei') {
+        runtimeOnly "mezz.jei:jei-${minecraft_version}-forge:${jei_version}"
+    }
 }
+
+// Recipe viewer plugins (JEI only: the others have no Forge build for this version). They need the viewers' APIs, so they aren't part of common's main source set.
+def viewerSources = ['jei'].collect { common.file("src/${it}/java") }
 
 tasks.named('compileJava', JavaCompile) {
     source(common.sourceSets.main.java)
+    source(viewerSources)
 }
 
 tasks.named('sourcesJar', Jar) {
     from(common.sourceSets.main.allSource)
+    from(viewerSources)
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 

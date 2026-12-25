@@ -2,6 +2,24 @@
 
 The publish workflow uses the section whose heading matches `mod_version` as the release notes.
 
+## 3.5.0
+
+Recipe viewers, safer spells and a better deal for Gluttony and Greed, for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1.
+
+### New
+- JEI, REI and EMI show what a staff can be combined with: every modifier in the smithing table, every scroll in the anvil, and a page about each spell with what it does, what it costs and how to get it. Scrolls are listed per spell, and spells the server has switched off are left out. JEI and REI pages are there on every loader the viewer is out for, except Forge on 26.1.1 and 26.1.2; EMI pages on 1.20.1 and 1.21.1.
+- Spectral Wings count down their last 5 seconds above the hotbar, with a flap of wings as a warning. If they vanish while you are in the air, you get 10 seconds of Slow Falling.
+- 1.20.1: the creative tab has a scroll for every spell, as on the newer versions.
+
+### Changes
+- **Gluttony** gives 5 charge per hunger point. Before, it was 1 charge per 4 hunger points, so a loaf of bread gave 2 charge; now it gives 25.
+- **Greed** gives 10 times as much, and 20 times for diamonds: 10 for coal, charcoal and copper, 20 for iron and redstone, 30 for lapis, gold and emerald, 40 for amethyst and quartz, 100 for a diamond, 250 for netherite scrap and 1000 for a netherite ingot. Values from your own datapacks don't change, so you may want to raise them too.
+- Area Heal and Healing Ray no longer heal monsters, or anything that is attacking you. Your pets and summons are always healed. With no one to heal, the spell isn't cast and costs nothing.
+
+### Fixes
+- Evoker Fangs, Explosion, Fireball, Draconic Fireball and Wither Skull hurt your own pets and summons, and players your team or the server protects from you. They are spared now, from the knockback too. You can still hurt yourself.
+- Casting Spectral Wings again after taking the wings off, which is possible in creative, deleted the chestplate they had replaced.
+
 ## 3.4.0
 
 Quality of life, for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1.

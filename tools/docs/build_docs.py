@@ -75,8 +75,8 @@ STAFFS = [
 MODIFIERS = [
     ("Cold Affinity", "Blue Ice", "Regenerate charge twice as fast in cold biomes."),
     ("Heat Affinity", "Shroomlight", "Regenerate charge twice as fast in hot biomes."),
-    ("Gluttony", "Cake", "Left-click to feed it the food in your off-hand: 1 charge per 4 hunger points, rounded up."),
-    ("Greed", "Block of Emerald", "Left-click to feed it ores and gems from your off-hand (coal 1 up to a netherite ingot 100)."),
+    ("Gluttony", "Cake", "Left-click to feed it the food in your off-hand: 5 charge per hunger point (a loaf of bread gives 25)."),
+    ("Greed", "Block of Emerald", "Left-click to feed it ores and gems from your off-hand (coal 10, iron 20, a diamond 100, a netherite ingot 1000)."),
     ("Envy", "Eye of Ender", "Fully charged melee hits steal charge equal to the target's maximum health, once every 2 seconds per creature."),
 ]
 
@@ -99,6 +99,7 @@ FEATURES = [
     ("gem", "<b>Staff modifiers</b> from the smithing table that change how a staff gathers charge."),
     ("potion", "<b>Charge potions</b> to raise, lower and refill your charge."),
     ("gear", "<b>Server config</b> for every cost and spell, synced to every player who joins."),
+    ("book", "<b>Recipe viewer support</b> for JEI, REI and EMI: staff modifiers, scrolls and a page about every spell."),
     ("star", "<b>Advancements</b> to guide you from your first staff to Staff Master."),
 ]
 

@@ -29,6 +29,10 @@ public class StaffModifierRecipe implements SmithingRecipe {
         this.addition = addition;
     }
 
+    public Ingredient addition() {
+        return addition;
+    }
+
     @Override
     public boolean matches(Container container, Level level) {
         ItemStack staff = container.getItem(1);

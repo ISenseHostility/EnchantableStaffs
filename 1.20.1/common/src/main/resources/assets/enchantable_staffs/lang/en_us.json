@@ -9,6 +9,7 @@
   "item.enchantable_staffs.scroll": "Scroll",
   "item.enchantable_staffs.glowing_quill": "Glowing Quill",
   "item.enchantable_staffs.spectral_wings": "Spectral Wings",
+  "viewer.enchantable_staffs.scroll": "Enchant a Scroll at an enchanting table to get a random spell, then put it on a staff in an anvil for %s levels.",
   "tooltip.enchantable_staffs.hold_shift": "Hold [Shift] for spell details",
   "tooltip.enchantable_staffs.charge_cost": "Charge Cost: %s",
   "tooltip.enchantable_staffs.modifier": "Modifier: %s",

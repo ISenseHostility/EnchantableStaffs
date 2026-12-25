@@ -1,6 +1,9 @@
 package isensehostility.enchantable_staffs.item;
 
 import isensehostility.enchantable_staffs.client.ClientHooks;
+import isensehostility.enchantable_staffs.registry.ModEnchantments;
+import isensehostility.enchantable_staffs.registry.ModItems;
+import isensehostility.enchantable_staffs.spell.SpellType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -16,6 +19,13 @@ import java.util.List;
 public class ScrollItem extends Item implements SpellHolder {
     public ScrollItem(Properties properties) {
         super(properties);
+    }
+
+    /** A scroll with this spell at its highest level. */
+    public static ItemStack of(SpellType type) {
+        ItemStack scroll = new ItemStack(ModItems.SCROLL.get());
+        scroll.enchant(ModEnchantments.get(type), type.getMaxLevel());
+        return scroll;
     }
 
     @Override

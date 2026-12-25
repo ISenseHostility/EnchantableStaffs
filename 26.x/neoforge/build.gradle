@@ -68,14 +68,32 @@ neoForge {
 
 dependencies {
     implementation("net.blay09.mods:balm-neoforge:${balm_version}") { transitive = false }
+
+    // Recipe viewers: optional for players, and never a dependency of the jar.
+    compileOnly("mezz.jei:jei-${jei_minecraft_version}-common-api:${jei_version}") { transitive = false }
+    ["RoughlyEnoughItems-api-neoforge", "RoughlyEnoughItems-default-plugin-neoforge"].each {
+        compileOnly("me.shedaniel:$it:${rei_version}") { transitive = false }
+    }
+    compileOnly("dev.architectury:architectury-neoforge:${architectury_version}") { transitive = false }
+    // Dev runs with a viewer installed: ./gradlew :neoforge:runClient -Pviewer=jei (or rei)
+    if (findProperty('viewer') == 'jei') {
+        runtimeOnly "mezz.jei:jei-${jei_minecraft_version}-neoforge:${jei_version}"
+    } else if (findProperty('viewer') == 'rei') {
+        runtimeOnly "me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}"
+    }
 }
+
+// Recipe viewer plugins. They need the viewers' APIs, so they aren't part of common's main source set.
+def viewerSources = ['jei', 'rei'].collect { common.file("src/${it}/java") }
 
 tasks.named('compileJava', JavaCompile) {
     source(common.sourceSets.main.java)
+    source(viewerSources)
 }
 
 tasks.named('sourcesJar', Jar) {
     from(common.sourceSets.main.allSource)
+    from(viewerSources)
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 

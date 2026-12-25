@@ -14,6 +14,7 @@
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gem.png" width="32" height="32" alt="" /> <b>Staff modifiers</b> from the smithing table that change how a staff gathers charge.</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/potion.png" width="32" height="32" alt="" /> <b>Charge potions</b> to raise, lower and refill your charge.</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" alt="" /> <b>Server config</b> for every cost and spell, synced to every player who joins.</li>
+<li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/book.png" width="32" height="32" alt="" /> <b>Recipe viewer support</b> for JEI, REI and EMI: staff modifiers, scrolls and a page about every spell.</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/star.png" width="32" height="32" alt="" /> <b>Advancements</b> to guide you from your first staff to Staff Master, and casting challenges up to Archmage.</li>
 </ul>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/staffs.png" alt="Staffs" width="860" /></p>
@@ -37,7 +38,7 @@
 <table style="width: 100%; border-collapse: collapse;" border="1" cellpadding="6">
 <thead><tr><th>Spell</th><th>Max</th><th>Charge</th><th>Element</th><th>Effect</th></tr></thead>
 <tbody>
-<tr><td><b>Area Heal</b></td><td>I</td><td>300</td><td>Pure</td><td>Heals every creature within 15 blocks, including you, for 2 hearts.</td></tr>
+<tr><td><b>Area Heal</b></td><td>I</td><td>300</td><td>Pure</td><td>Heals you and every creature within 15 blocks for 2 hearts, except hostile ones.</td></tr>
 <tr><td><b>Bite</b></td><td>I</td><td>100</td><td>Summon</td><td>Summons a single evoker fang on the block you are looking at, up to 50 blocks away.</td></tr>
 <tr><td><b>Cleansing</b></td><td>I</td><td>400</td><td>Pure</td><td>Removes all curses from the item in your off-hand.</td></tr>
 <tr><td><b>Conversion</b></td><td>I</td><td>300</td><td>Undead</td><td>Turns undead monsters within 30 blocks into allies.</td></tr>
@@ -58,14 +59,14 @@
 <tr><td><b>Glow</b></td><td>I</td><td>80</td><td>Pure</td><td>Makes every creature within 30 blocks, except you, glow for 10 seconds.</td></tr>
 <tr><td><b>Greater Heal</b></td><td>I</td><td>100</td><td>Pure</td><td>Heals you for 3 hearts.</td></tr>
 <tr><td><b>Heal</b></td><td>II</td><td>100</td><td>Pure</td><td>Heals you for 1 heart per level.</td></tr>
-<tr><td><b>Healing Ray</b></td><td>I</td><td>120</td><td>Pure</td><td>Heals every creature in a line up to 12 blocks ahead for 2 hearts.</td></tr>
+<tr><td><b>Healing Ray</b></td><td>I</td><td>120</td><td>Pure</td><td>Heals every creature in a line up to 12 blocks ahead for 2 hearts, except hostile ones.</td></tr>
 <tr><td><b>Lightning Bolt</b></td><td>I</td><td>100</td><td>Lightning</td><td>Calls down a lightning bolt on the block you are looking at, up to 100 blocks away.</td></tr>
 <tr><td><b>Lightning Circle</b></td><td>I</td><td>200</td><td>Lightning</td><td>Calls down a circle of lightning bolts around you.</td></tr>
 <tr><td><b>Magical Strengthening</b></td><td>IV</td><td>900</td><td>-</td><td>Enchants the weapon in your off-hand with Magical Strengthening for 30 seconds.</td></tr>
 <tr><td><b>Necromancy</b></td><td>I</td><td>100</td><td>Undead</td><td>Raises an undead monster that fights other monsters for you and follows you.</td></tr>
 <tr><td><b>Ring of Fangs</b></td><td>I</td><td>200</td><td>Summon</td><td>Summons a ring of evoker fangs around you.</td></tr>
 <tr><td><b>Ring of Fire</b></td><td>I</td><td>150</td><td>Fire</td><td>Lights a ring of fire around you.</td></tr>
-<tr><td><b>Spectral Wings</b></td><td>I</td><td>1000</td><td>Ender</td><td>Grants you temporary spectral wings for 40 seconds. Your chestplate is returned when they vanish.</td></tr>
+<tr><td><b>Spectral Wings</b></td><td>I</td><td>1000</td><td>Ender</td><td>Grants you temporary spectral wings for 40 seconds. The last 5 seconds are counted down, you float down if they vanish in mid-air, and your chestplate is returned.</td></tr>
 <tr><td><b>Summon Skeleton Horse</b></td><td>I</td><td>80</td><td>Summon / Undead</td><td>Summons a tamed skeleton horse with a saddle.</td></tr>
 <tr><td><b>Summon Vex</b></td><td>I</td><td>200</td><td>Summon</td><td>Summons a friendly vex that attacks monsters other than creepers and follows you. It fades after 30 to 120 seconds, like an evoker&#39;s.</td></tr>
 <tr><td><b>Teleport</b></td><td>I</td><td>200</td><td>Ender</td><td>Teleports you to the block you are looking at, up to 100 blocks away.</td></tr>
@@ -91,8 +92,8 @@
 <tbody>
 <tr><td><b>Cold Affinity</b></td><td>Blue Ice</td><td>Regenerate charge twice as fast in cold biomes.</td></tr>
 <tr><td><b>Heat Affinity</b></td><td>Shroomlight</td><td>Regenerate charge twice as fast in hot biomes.</td></tr>
-<tr><td><b>Gluttony</b></td><td>Cake</td><td>Left-click to feed it the food in your off-hand: 1 charge per 4 hunger points, rounded up. Sneak to feed it until your charge is full.</td></tr>
-<tr><td><b>Greed</b></td><td>Block of Emerald</td><td>Left-click to feed it ores, ingots and gems from your off-hand (coal 1 up to a netherite ingot 100). Sneak to feed it until your charge is full. Datapacks can change the values.</td></tr>
+<tr><td><b>Gluttony</b></td><td>Cake</td><td>Left-click to feed it the food in your off-hand: 5 charge per hunger point (a loaf of bread gives 25). Sneak to feed it until your charge is full.</td></tr>
+<tr><td><b>Greed</b></td><td>Block of Emerald</td><td>Left-click to feed it ores, ingots and gems from your off-hand (coal 10, iron 20, a diamond 100, a netherite ingot 1000). Sneak to feed it until your charge is full. Datapacks can change the values.</td></tr>
 <tr><td><b>Envy</b></td><td>Eye of Ender</td><td>Fully charged melee hits steal charge equal to the target&#x27;s maximum health, once every 2 seconds per creature.</td></tr>
 </tbody></table>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/charge.png" alt="Charge" width="860" /></p>
@@ -126,8 +127,8 @@
 <p><b>Datapacks</b> can set what the Greed modifier takes, so modded ores and ingots can be fed too. Add a file to <code>data/&lt;namespace&gt;/enchantable_staffs/greed_values/</code>; keys starting with <code>#</code> are item tags, and when several entries match an item the highest counts. The defaults are in <code>data/enchantable_staffs/enchantable_staffs/greed_values/vanilla.json</code>, and a datapack file at that path replaces them.</p>
 <pre><code>{
   "values": {
-    "minecraft:diamond": 5,
-    "#c:ingots/silver": 3
+    "minecraft:diamond": 200,
+    "#c:ingots/silver": 30
   }
 }</code></pre>
 <p>Advancements can use the <code>enchantable_staffs:cast_spell</code> trigger. Its conditions are all optional: <code>spell</code> (a spell id, a list of them or a <code>#tag</code>), <code>element</code> (such as <code>fire</code> or <code>ice</code>), <code>cost</code> (the charge the cast took: a number, or a range like <code>{"min": 800}</code>) and <code>item</code> (an item predicate for the staff).</p>

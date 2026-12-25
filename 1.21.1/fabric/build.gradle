@@ -79,14 +79,35 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
     modImplementation("net.blay09.mods:balm-fabric:${balm_version}") { transitive = false }
+
+    // Recipe viewers: optional for players, and never a dependency of the jar.
+    compileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}") { transitive = false }
+    ["RoughlyEnoughItems-api-fabric", "RoughlyEnoughItems-default-plugin-fabric"].each {
+        modCompileOnly("me.shedaniel:$it:${rei_version}") { transitive = false }
+    }
+    modCompileOnly("dev.architectury:architectury-fabric:${architectury_version}") { transitive = false }
+    compileOnly("dev.emi:emi-xplat-mojmap:${emi_version}:api") { transitive = false }
+    // Dev runs with a viewer installed: ./gradlew :fabric:runClient -Pviewer=jei (or rei, emi)
+    if (findProperty('viewer') == 'jei') {
+        modRuntimeOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
+    } else if (findProperty('viewer') == 'rei') {
+        modRuntimeOnly "me.shedaniel:RoughlyEnoughItems-fabric:${rei_version}"
+    } else if (findProperty('viewer') == 'emi') {
+        modRuntimeOnly "dev.emi:emi-fabric:${emi_version}"
+    }
 }
+
+// Recipe viewer plugins. They need the viewers' APIs, so they aren't part of common's main source set.
+def viewerSources = ['jei', 'rei', 'emi'].collect { common.file("src/${it}/java") }
 
 tasks.named('compileJava', JavaCompile) {
     source(common.sourceSets.main.java)
+    source(viewerSources)
 }
 
 tasks.named('sourcesJar', Jar) {
     from(common.sourceSets.main.allSource)
+    from(viewerSources)
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 

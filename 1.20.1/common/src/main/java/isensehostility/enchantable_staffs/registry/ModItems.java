@@ -4,9 +4,13 @@ import isensehostility.enchantable_staffs.EnchantableStaffs;
 import isensehostility.enchantable_staffs.item.ScrollItem;
 import isensehostility.enchantable_staffs.item.StaffItem;
 import isensehostility.enchantable_staffs.item.StaffTier;
+import isensehostility.enchantable_staffs.spell.SpellType;
 import net.blay09.mods.balm.api.DeferredObject;
 import net.blay09.mods.balm.api.item.BalmItems;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -15,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class ModItems {
+    public static final ResourceKey<CreativeModeTab> CREATIVE_TAB = ResourceKey.create(Registries.CREATIVE_MODE_TAB, EnchantableStaffs.id(EnchantableStaffs.MOD_ID));
     public static final List<DeferredObject<Item>> STAFFS = new ArrayList<>();
 
     public static DeferredObject<Item> IRON_STAFF;
@@ -39,7 +44,17 @@ public final class ModItems {
         SCROLL = items.registerItem(id -> new ScrollItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)), EnchantableStaffs.id("scroll"));
         GLOWING_QUILL = items.registerItem(id -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)), EnchantableStaffs.id("glowing_quill"));
 
-        items.registerCreativeModeTab(() -> new ItemStack(PLATED_NETHERITE_STAFF.get()), EnchantableStaffs.id(EnchantableStaffs.MOD_ID));
+        items.registerCreativeModeTab(() -> new ItemStack(PLATED_NETHERITE_STAFF.get()), CREATIVE_TAB.location());
+    }
+
+    /**
+     * Balm fills the creative tab with one plain stack per item. This adds a scroll per spell, from each loader's own
+     * event for tab contents: recipe viewers list what those events add.
+     */
+    public static void addSpellScrolls(CreativeModeTab.Output output) {
+        for (SpellType type : SpellType.values()) {
+            output.accept(ScrollItem.of(type));
+        }
     }
 
     private static DeferredObject<Item> staff(BalmItems items, String name, StaffTier tier, int durability, int enchantability,

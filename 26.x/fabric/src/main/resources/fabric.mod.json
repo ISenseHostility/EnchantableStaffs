@@ -15,7 +15,10 @@
   "environment": "*",
   "entrypoints": {
     "main": ["isensehostility.enchantable_staffs.fabric.FabricEnchantableStaffs"],
-    "client": ["isensehostility.enchantable_staffs.fabric.FabricEnchantableStaffsClient"]
+    "client": ["isensehostility.enchantable_staffs.fabric.FabricEnchantableStaffsClient"],
+    "jei_mod_plugin": ["isensehostility.enchantable_staffs.viewer.jei.StaffsJeiPlugin"],
+    "rei_common": ["isensehostility.enchantable_staffs.viewer.rei.StaffsReiCommonPlugin"],
+    "rei_client": ["isensehostility.enchantable_staffs.viewer.rei.StaffsReiPlugin"]
   },
   "mixins": ["${mod_id}.mixins.json", "${mod_id}.brewing.mixins.json"],
   "accessWidener": "${mod_id}.accesswidener",
