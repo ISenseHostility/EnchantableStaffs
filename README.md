@@ -2,15 +2,14 @@
 
 <p align="center">
   <img src="docs/images/badges/minecraft.png" alt="Minecraft 1.20.1, 1.21.1 and 26.1 to 26.4.1" height="30"> <img src="docs/images/badges/side.png" alt="Client and server" height="30"><br>
-  <img src="docs/images/badges/loaders.png" alt="Fabric, Forge, NeoForge" height="30"> <img src="docs/images/badges/license.png" alt="GPL-3.0" height="30"><br>
+  <img src="docs/images/badges/loaders.png" alt="Fabric, Forge, NeoForge" height="30"> <img src="docs/images/badges/license.png" alt="MIT" height="30"><br>
 </p>
 
 <p align="center">
-  <a href="https://modrinth.com/mod/balm"><img src="docs/images/badges/requires-balm.png" alt="Requires Balm" height="63"></a>
-  <a href="https://modrinth.com/mod/fabric-api"><img src="docs/images/badges/requires-fabric-api.png" alt="Requires Fabric API on Fabric" height="63"></a>
+  <a href="https://www.curseforge.com/minecraft/mc-mods/balm"><img src="docs/images/badges/requires-balm.png" alt="Requires Balm" height="63"></a>
+  <a href="https://www.curseforge.com/minecraft/mc-mods/fabric-api"><img src="docs/images/badges/requires-fabric-api.png" alt="Requires Fabric API on Fabric" height="63"></a>
   <a href="https://github.com/ISenseHostility/EnchantableStaffs"><img src="docs/images/badges/source.png" alt="Source code on GitHub" height="63"></a>
   <br>
-  <a href="https://modrinth.com/mod/enchantable-staffs"><img src="docs/images/badges/modrinth.png" alt="Download on Modrinth" height="63"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/enchantable-staffs"><img src="docs/images/badges/curseforge.png" alt="Download on CurseForge" height="63"></a>
 </p>
 
@@ -189,7 +188,6 @@ Install it on both the client and the server.
 <p align="center"><img src="docs/images/headers/download.png" alt="Download" width="860"></p>
 
 <p align="center">
-  <a href="https://modrinth.com/mod/enchantable-staffs"><img src="docs/images/badges/modrinth.png" alt="Download on Modrinth" height="63"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/enchantable-staffs"><img src="docs/images/badges/curseforge.png" alt="Download on CurseForge" height="63"></a>
 </p>
 
@@ -206,4 +204,4 @@ Jars end up in `<loader>/build/libs`. `./gradlew :fabric:runGametest` runs the g
 
 ---
 
-<p align="center"><sub>Enchantable Staffs is licensed under the GPL-3.0. Made by ISenseHostility.</sub></p>
+<p align="center"><sub>Enchantable Staffs is licensed under the MIT License. Made by ISenseHostility.</sub></p>

@@ -1,6 +1,6 @@
 modLoader = "javafml"
 loaderVersion = "*"
-license = "GPL-3.0-or-later"
+license = "MIT"
 
 [[mods]]
 modId = "enchantable_staffs_e2e"

@@ -761,7 +761,7 @@ HEADERS = {
 PILLS = {
     "minecraft": ("MINECRAFT", "1.20.1 · 1.21.1 · 26.1-26.4.1", GREEN),
     "loaders": ("LOADERS", "FABRIC · FORGE · NEOFORGE", GOLD),
-    "license": ("LICENSE", "GPL-3.0", (178, 140, 255, 255)),
+    "license": ("LICENSE", "MIT", (178, 140, 255, 255)),
     "side": ("SIDE", "CLIENT + SERVER", CYAN),
 }
 
@@ -769,7 +769,6 @@ BUTTONS = {
     "requires-balm": ("REQUIRES", "Balm", "jar"),
     "requires-fabric-api": ("REQUIRES ON FABRIC", "Fabric API", "layers"),
     "source": ("SOURCE CODE", "GitHub", "code"),
-    "modrinth": ("DOWNLOAD ON", "Modrinth", "download"),
     "curseforge": ("DOWNLOAD ON", "CurseForge", "download"),
 }
 

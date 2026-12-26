@@ -1,13 +1,12 @@
 name: Publish
 
-# Publishes the loader jars of every Minecraft version to Modrinth and CurseForge.
+# Publishes the loader jars of every Minecraft version to CurseForge.
 #
 # Setup (repository Settings > Secrets and variables > Actions):
-#   secrets    MODRINTH_TOKEN    Modrinth personal access token with the "Create versions" scope
-#              CURSEFORGE_TOKEN  CurseForge API token (https://legacy.curseforge.com/account/api-tokens)
-# The project ids are set below (Modrinth k3Aee3Kd, CurseForge 457617). mc-publish needs
-# the ids, not slugs: without them it tries the mod id as a CurseForge slug and fails.
-# Repository variables MODRINTH_ID and CURSEFORGE_ID override them if set.
+#   secret     CURSEFORGE_TOKEN  CurseForge API token (https://legacy.curseforge.com/account/api-tokens)
+# The project id is set below (457617). mc-publish needs the id, not the slug: without it, it
+# tries the mod id as a slug and fails. The repository variable CURSEFORGE_ID overrides it if set.
+# CurseForge has no API for descriptions: paste docs/curseforge.html into its HTML editor.
 #
 # Run it by publishing a GitHub release tagged with the mod version (v3.1.0 or 3.1.0;
 # a pre-release goes out as beta), or by hand from the Actions tab. Each Gradle project
@@ -91,30 +90,30 @@ jobs:
       max-parallel: 2
       matrix:
         include:
-          - { minecraft: '1.20.1', project: '1.20.1', loader: fabric, name: Fabric, java: 17, dependencies: "balm(required){modrinth:balm}{curseforge:balm}\nfabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}" }
-          - { minecraft: '1.20.1', project: '1.20.1', loader: forge, name: Forge, java: 17, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
-          - { minecraft: '1.21.1', project: '1.21.1', loader: fabric, name: Fabric, java: 21, dependencies: "balm(required){modrinth:balm}{curseforge:balm}\nfabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}" }
-          - { minecraft: '1.21.1', project: '1.21.1', loader: neoforge, name: NeoForge, java: 21, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
-          - { minecraft: '1.21.1', project: '1.21.1', loader: forge, name: Forge, java: 21, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
-          - { minecraft: '26.1', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}\nfabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}" }
+          - { minecraft: '1.20.1', project: '1.20.1', loader: fabric, name: Fabric, java: 17, dependencies: "balm(required){curseforge:balm}\nfabric-api(required){curseforge:fabric-api}" }
+          - { minecraft: '1.20.1', project: '1.20.1', loader: forge, name: Forge, java: 17, dependencies: "balm(required){curseforge:balm}" }
+          - { minecraft: '1.21.1', project: '1.21.1', loader: fabric, name: Fabric, java: 21, dependencies: "balm(required){curseforge:balm}\nfabric-api(required){curseforge:fabric-api}" }
+          - { minecraft: '1.21.1', project: '1.21.1', loader: neoforge, name: NeoForge, java: 21, dependencies: "balm(required){curseforge:balm}" }
+          - { minecraft: '1.21.1', project: '1.21.1', loader: forge, name: Forge, java: 21, dependencies: "balm(required){curseforge:balm}" }
+          - { minecraft: '26.1', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){curseforge:balm}\nfabric-api(required){curseforge:fabric-api}" }
           # No Forge on 26.1: the last Balm for it crashes at startup (see 26.x/versions/26.1.properties).
-          - { minecraft: '26.1', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
-          - { minecraft: '26.1.1', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}\nfabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}" }
-          - { minecraft: '26.1.1', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
-          - { minecraft: '26.1.1', project: '26.x', loader: forge, name: Forge, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
-          - { minecraft: '26.1.2', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}\nfabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}" }
-          - { minecraft: '26.1.2', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
-          - { minecraft: '26.1.2', project: '26.x', loader: forge, name: Forge, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
-          - { minecraft: '26.2', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}\nfabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}" }
+          - { minecraft: '26.1', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){curseforge:balm}" }
+          - { minecraft: '26.1.1', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){curseforge:balm}\nfabric-api(required){curseforge:fabric-api}" }
+          - { minecraft: '26.1.1', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){curseforge:balm}" }
+          - { minecraft: '26.1.1', project: '26.x', loader: forge, name: Forge, java: 25, dependencies: "balm(required){curseforge:balm}" }
+          - { minecraft: '26.1.2', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){curseforge:balm}\nfabric-api(required){curseforge:fabric-api}" }
+          - { minecraft: '26.1.2', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){curseforge:balm}" }
+          - { minecraft: '26.1.2', project: '26.x', loader: forge, name: Forge, java: 25, dependencies: "balm(required){curseforge:balm}" }
+          - { minecraft: '26.2', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){curseforge:balm}\nfabric-api(required){curseforge:fabric-api}" }
           # Balm has no Forge build for 26.2.
-          - { minecraft: '26.2', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
+          - { minecraft: '26.2', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){curseforge:balm}" }
           # No Forge on 26.3, 26.4 or 26.4.1: Balm for Forge fails to register anything there (see 26.x/versions/26.3.properties).
-          - { minecraft: '26.3', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}\nfabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}" }
-          - { minecraft: '26.3', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
-          - { minecraft: '26.4', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}\nfabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}" }
-          - { minecraft: '26.4', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
-          - { minecraft: '26.4.1', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}\nfabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}" }
-          - { minecraft: '26.4.1', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){modrinth:balm}{curseforge:balm}" }
+          - { minecraft: '26.3', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){curseforge:balm}\nfabric-api(required){curseforge:fabric-api}" }
+          - { minecraft: '26.3', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){curseforge:balm}" }
+          - { minecraft: '26.4', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){curseforge:balm}\nfabric-api(required){curseforge:fabric-api}" }
+          - { minecraft: '26.4', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){curseforge:balm}" }
+          - { minecraft: '26.4.1', project: '26.x', loader: fabric, name: Fabric, java: 25, dependencies: "balm(required){curseforge:balm}\nfabric-api(required){curseforge:fabric-api}" }
+          - { minecraft: '26.4.1', project: '26.x', loader: neoforge, name: NeoForge, java: 25, dependencies: "balm(required){curseforge:balm}" }
     env:
       VERSION: ${{ needs.check.outputs.version }}
       ONLY_MINECRAFT: ${{ inputs.minecraft }}
@@ -156,8 +155,6 @@ jobs:
       - uses: Kir-Antipov/mc-publish@v3.3
         if: env.PUBLISH == 'true'
         with:
-          modrinth-id: ${{ vars.MODRINTH_ID || 'k3Aee3Kd' }}
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
           curseforge-id: ${{ vars.CURSEFORGE_ID || '457617' }}
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
           # On a release, also attach the jars to it.

@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """
-Builds the three project pages from one source:
+Builds the two project pages from one source:
 
   README.md            GitHub (relative image paths)
-  docs/modrinth.md     Modrinth description (absolute image URLs)
   docs/curseforge.html CurseForge description (absolute image URLs)
 
 Spell names, levels, costs and descriptions are read from the 1.21.1 sources and
@@ -21,14 +20,11 @@ SRC = ROOT / "1.21.1/common/src/main"
 JAVA = SRC / "java/isensehostility/enchantable_staffs"
 
 REPO = "ISenseHostility/EnchantableStaffs"
-BRANCH = "latest"  # default branch: the images must be there for Modrinth/CurseForge
+BRANCH = "latest"  # default branch: the images must be there for CurseForge
 RAW = f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/docs/images"
 GITHUB = f"https://github.com/{REPO}"
-MODRINTH = "https://modrinth.com/mod/enchantable-staffs"
 CURSEFORGE = "https://www.curseforge.com/minecraft/mc-mods/enchantable-staffs"
-BALM_MODRINTH = "https://modrinth.com/mod/balm"
 BALM_CURSEFORGE = "https://www.curseforge.com/minecraft/mc-mods/balm"
-FABRIC_API_MODRINTH = "https://modrinth.com/mod/fabric-api"
 FABRIC_API_CURSEFORGE = "https://www.curseforge.com/minecraft/mc-mods/fabric-api"
 
 ELEMENT_NAMES = {
@@ -118,7 +114,7 @@ BUTTON_HEIGHT = 63
 
 PILL_ROWS = [
     [("minecraft", "Minecraft 1.20.1, 1.21.1 and 26.1 to 26.4.1"), ("side", "Client and server")],
-    [("loaders", "Fabric, Forge, NeoForge"), ("license", "GPL-3.0")],
+    [("loaders", "Fabric, Forge, NeoForge"), ("license", "MIT")],
 ]
 
 VERSIONS = [
@@ -148,7 +144,7 @@ CHARGE_POINTS = [
     "<b>Elemental Efficiency</b> makes spells of one element 15% cheaper per level for a minute.",
 ]
 
-LICENSE_TEXT = "Enchantable Staffs is licensed under the GPL-3.0."
+LICENSE_TEXT = "Enchantable Staffs is licensed under the MIT License."
 
 
 def strip_tags(text):
@@ -161,8 +157,7 @@ def md_bold(text):
 
 # ---------------------------------------------------------------------------- markdown
 
-def markdown(img, platform):
-    """platform: 'github' or 'modrinth'."""
+def markdown(img):
     spells = load_spells()
     out = []
     a = out.append
@@ -181,13 +176,11 @@ def markdown(img, platform):
         a("  " + " ".join(f'<img src="{img}/badges/{badge}.png" alt="{alt}" height="{PILL_HEIGHT}">' for badge, alt in row) + "<br>")
     a('</p>\n')
     a('<p align="center">')
-    a(f'  <a href="{BALM_MODRINTH}"><img src="{img}/badges/requires-balm.png" alt="Requires Balm" height="{BUTTON_HEIGHT}"></a>')
-    a(f'  <a href="{FABRIC_API_MODRINTH}"><img src="{img}/badges/requires-fabric-api.png" alt="Requires Fabric API on Fabric" height="{BUTTON_HEIGHT}"></a>')
+    a(f'  <a href="{BALM_CURSEFORGE}"><img src="{img}/badges/requires-balm.png" alt="Requires Balm" height="{BUTTON_HEIGHT}"></a>')
+    a(f'  <a href="{FABRIC_API_CURSEFORGE}"><img src="{img}/badges/requires-fabric-api.png" alt="Requires Fabric API on Fabric" height="{BUTTON_HEIGHT}"></a>')
     a(f'  <a href="{GITHUB}"><img src="{img}/badges/source.png" alt="Source code on GitHub" height="{BUTTON_HEIGHT}"></a>')
-    if platform == "github":
-        a('  <br>')
-        a(f'  <a href="{MODRINTH}"><img src="{img}/badges/modrinth.png" alt="Download on Modrinth" height="{BUTTON_HEIGHT}"></a>')
-        a(f'  <a href="{CURSEFORGE}"><img src="{img}/badges/curseforge.png" alt="Download on CurseForge" height="{BUTTON_HEIGHT}"></a>')
+    a('  <br>')
+    a(f'  <a href="{CURSEFORGE}"><img src="{img}/badges/curseforge.png" alt="Download on CurseForge" height="{BUTTON_HEIGHT}"></a>')
     a('</p>\n')
 
     header("about", "About")
@@ -211,14 +204,12 @@ def markdown(img, platform):
     header("spells", "Spells")
     a("Spells can be found in enchanting tables, on enchanted books (loot and librarians) and on scrolls. "
       "Costs are the defaults; servers can change them.\n")
-    if platform == "github":
-        a("<details>\n<summary><b>All 36 spells</b></summary>\n")
+    a("<details>\n<summary><b>All 36 spells</b></summary>\n")
     a("| Spell | Max | Charge | Element | Effect |")
     a("|---|:---:|:---:|---|---|")
     for s in spells:
         a(f"| **{s['name']}** | {s['level']} | {s['cost']} | {s['elements']} | {s['desc']} |")
-    if platform == "github":
-        a("\n</details>")
+    a("\n</details>")
     a("")
 
     header("modifiers", "Modifiers")
@@ -253,16 +244,14 @@ def markdown(img, platform):
         a(f"| **{mc}** | {loaders} | {requires} |")
     a("\nInstall it on both the client and the server.\n")
 
-    if platform == "github":
-        header("download", "Download")
-        a(f'<p align="center">\n  <a href="{MODRINTH}"><img src="{img}/badges/modrinth.png" alt="Download on Modrinth" height="{BUTTON_HEIGHT}"></a>\n'
-          f'  <a href="{CURSEFORGE}"><img src="{img}/badges/curseforge.png" alt="Download on CurseForge" height="{BUTTON_HEIGHT}"></a>\n</p>\n')
-        a("### Building from source\n")
-        a("Each Minecraft version is its own Gradle project (Java 25 for 26.x, Java 21 for 1.21.1, Java 17 for 1.20.1). "
-          "The `26.x` project builds every 26.x version from one source tree; choose one with `-Pmc`:\n")
-        a("```bash\ncd 26.x\n./gradlew build -Pmc=26.4.1\n```\n")
-        a("Jars end up in `<loader>/build/libs`. `./gradlew :fabric:runGametest` runs the game tests. "
-          "The `1.19.2` folder holds the old 2.x Forge version for reference; it is not maintained.\n")
+    header("download", "Download")
+    a(f'<p align="center">\n  <a href="{CURSEFORGE}"><img src="{img}/badges/curseforge.png" alt="Download on CurseForge" height="{BUTTON_HEIGHT}"></a>\n</p>\n')
+    a("### Building from source\n")
+    a("Each Minecraft version is its own Gradle project (Java 25 for 26.x, Java 21 for 1.21.1, Java 17 for 1.20.1). "
+      "The `26.x` project builds every 26.x version from one source tree; choose one with `-Pmc`:\n")
+    a("```bash\ncd 26.x\n./gradlew build -Pmc=26.4.1\n```\n")
+    a("Jars end up in `<loader>/build/libs`. `./gradlew :fabric:runGametest` runs the game tests. "
+      "The `1.19.2` folder holds the old 2.x Forge version for reference; it is not maintained.\n")
     a("---\n")
     a(f'<p align="center"><sub>{LICENSE_TEXT} Made by ISenseHostility.</sub></p>')
     return "\n".join(out) + "\n"
@@ -349,10 +338,9 @@ def curseforge(img):
 
 
 def main():
-    (ROOT / "README.md").write_text(markdown("docs/images", "github"))
-    (ROOT / "docs/modrinth.md").write_text(markdown(RAW, "modrinth"))
+    (ROOT / "README.md").write_text(markdown("docs/images"))
     (ROOT / "docs/curseforge.html").write_text(curseforge(RAW))
-    print(f"wrote README.md, docs/modrinth.md, docs/curseforge.html ({len(load_spells())} spells)")
+    print(f"wrote README.md, docs/curseforge.html ({len(load_spells())} spells)")
 
 
 if __name__ == "__main__":
