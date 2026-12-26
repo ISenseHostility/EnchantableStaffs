@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 public final class ModUtils {
     private ModUtils() {
@@ -117,6 +118,24 @@ public final class ModUtils {
                     entity -> entity != player && entity.isAlive()));
         }
         return new ArrayList<>(found);
+    }
+
+    /** The first creature {@code filter} accepts along the player's view, up to {@code range} blocks and not through walls. Forgives a near miss. */
+    public static LivingEntity aimedAt(Player player, double range, Predicate<LivingEntity> filter) {
+        Vec3 start = player.getEyePosition();
+        Vec3 end = rayTrace(player.level(), player, ClipContext.Fluid.NONE, range).getLocation();
+        LivingEntity closest = null;
+        double closestDistance = Double.MAX_VALUE;
+        for (LivingEntity entity : player.level().getEntitiesOfClass(LivingEntity.class, new AABB(start, end).inflate(1.0D),
+                e -> e != player && e.isAlive() && !e.isSpectator() && filter.test(e))) {
+            AABB target = entity.getBoundingBox().inflate(0.4D);
+            double distance = target.contains(start) ? 0.0D : target.clip(start, end).map(start::distanceToSqr).orElse(Double.MAX_VALUE);
+            if (distance < closestDistance) {
+                closest = entity;
+                closestDistance = distance;
+            }
+        }
+        return closest;
     }
 
     public static AABB box(Vec3 center, double radius) {

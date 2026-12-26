@@ -78,7 +78,13 @@ public enum SpellType {
     RING_OF_FANGS("ring_of_fangs", 1, c -> c.ringOfFangs, s -> s.ringOfFangs, Spells::ringOfFangs, SUMMON),
     SUMMON_VEX("summon_vex", 1, c -> c.summonVex, s -> s.summonVex, Spells::summonVex, SUMMON),
     EVOKER_FANGS("evoker_fangs", 1, c -> c.evokerFangs, s -> s.evokerFangs, Spells::evokerFangs, SUMMON),
-    CONVERSION("conversion", 1, c -> c.conversion, s -> s.conversion, Spells::conversion, UNDEAD);
+    CONVERSION("conversion", 1, c -> c.conversion, s -> s.conversion, Spells::conversion, UNDEAD),
+    FROST_NOVA("frost_nova", 1, c -> c.frostNova, s -> s.frostNova, Spells::frostNova, ICE),
+    ICE_SHARD("ice_shard", 3, c -> c.iceShard, s -> s.iceShard, Spells::iceShard, ICE),
+    ICE_WALL("ice_wall", 1, c -> c.iceWall, s -> s.iceWall, Spells::iceWall, ICE),
+    ENTANGLE("entangle", 1, c -> c.entangle, s -> s.entangle, Spells::entangle, NATURE),
+    BARKSKIN("barkskin", 2, c -> c.barkskin, s -> s.barkskin, Spells::barkskin, NATURE),
+    HARVEST("harvest", 1, c -> c.harvest, s -> s.harvest, Spells::harvest, NATURE);
 
     private static final String DESCRIPTION_PREFIX = "enchantment.enchantable_staffs.";
     private static final Map<String, SpellType> BY_ID = new HashMap<>();

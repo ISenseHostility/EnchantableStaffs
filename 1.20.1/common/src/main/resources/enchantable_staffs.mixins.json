@@ -17,6 +17,7 @@
     "LivingEntityMixin",
     "MobAccessor",
     "PlayerMixin",
+    "ProjectileMixin",
     "PotionBrewingInvoker",
     "ServerPlayerMixin",
     "WitherSkullMixin"

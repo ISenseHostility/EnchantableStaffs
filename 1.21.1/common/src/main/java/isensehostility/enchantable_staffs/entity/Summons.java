@@ -1,5 +1,6 @@
 package isensehostility.enchantable_staffs.entity;
 
+import isensehostility.enchantable_staffs.charge.ChargeManager;
 import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.util.ModUtils;
 import net.blay09.mods.balm.api.Balm;
@@ -11,9 +12,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.horse.SkeletonHorse;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.entity.EntityTypeTest;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -22,12 +28,20 @@ import java.util.UUID;
  * Monsters and vexes a player summoned (Necromancy, Summon Vex). They remember who summoned them,
  * follow that player ({@link FollowSummonerGoal}) and count toward the player's summon limit: the
  * oldest ones are sent away when there are too many around. Both are stored on the entity.
+ * Skeleton horses only remember their owner, who has one at a time ({@link #replaceHorse}).
  */
 public final class Summons {
     private static final String OWNER = "enchantable_staffs:owner";
     private static final String SUMMONED_AT = "enchantable_staffs:summoned_at";
     /** Summons further away than this don't count toward the limit: they lost track of their summoner. */
     public static final double LIMIT_RANGE = 128.0D;
+
+    /** On a skeleton horse. Not {@link #OWNER}: horses don't count as summons, follow their owner or fight. */
+    private static final String HORSE_OWNER = "enchantable_staffs:horse_owner";
+    /** On the player: their current summoned skeleton horse. */
+    private static final String HORSE = "skeleton_horse";
+    /** Skeleton horses to send away on the next tick. Server thread only. */
+    private static final List<Mob> REPLACED = new ArrayList<>();
 
     private Summons() {
     }
@@ -44,8 +58,11 @@ public final class Summons {
 
     /** Who summoned this entity, or {@code null} for anything that isn't a summon. */
     public static UUID getOwner(Entity entity) {
-        CompoundTag data = Balm.hooks().getPersistentData(entity);
-        return data.hasUUID(OWNER) ? data.getUUID(OWNER) : null;
+        return readUUID(Balm.hooks().getPersistentData(entity), OWNER);
+    }
+
+    private static UUID readUUID(CompoundTag data, String key) {
+        return data.hasUUID(key) ? data.getUUID(key) : null;
     }
 
     public static boolean isSummonOf(Entity entity, Player player) {
@@ -87,6 +104,67 @@ public final class Summons {
         if (excess > 0) {
             owner.displayClientMessage(Component.translatable("message.enchantable_staffs.summon_limit", limit).withStyle(ChatFormatting.GRAY), true);
         }
+    }
+
+    /**
+     * Makes {@code horse}, not in the level yet, the player's one summoned skeleton horse: the ones before it are
+     * sent away. A horse in a chunk that isn't loaded goes when it is ({@link #onHorseLoaded}).
+     */
+    public static void replaceHorse(ServerPlayer owner, SkeletonHorse horse) {
+        if (!ModConfig.get().summons.oneSkeletonHorse) {
+            return;
+        }
+        boolean replaced = false;
+        for (ServerLevel level : owner.level().getServer().getAllLevels()) {
+            for (Mob old : List.copyOf(level.getEntities(EntityTypeTest.forClass(SkeletonHorse.class), h -> h.isAlive() && owner.getUUID().equals(horseOwner(h))))) {
+                dismissHorse(old);
+                replaced = true;
+            }
+        }
+        Balm.hooks().getPersistentData(horse).putUUID(HORSE_OWNER, owner.getUUID());
+        ChargeManager.data(owner).putUUID(HORSE, horse.getUUID());
+        if (replaced) {
+            owner.displayClientMessage(Component.translatable("message.enchantable_staffs.horse_replaced").withStyle(ChatFormatting.GRAY), true);
+        }
+    }
+
+    /** Finds horses that were replaced while their chunk wasn't loaded. They leave on the next tick: this one is still being loaded. */
+    public static void onHorseLoaded(SkeletonHorse horse) {
+        UUID owner = horseOwner(horse);
+        if (owner == null || !(horse.level() instanceof ServerLevel level) || !ModConfig.get().summons.oneSkeletonHorse) {
+            return;
+        }
+        ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner);
+        UUID current = player != null ? readUUID(ChargeManager.data(player), HORSE) : null;
+        if (current != null && !current.equals(horse.getUUID())) {
+            REPLACED.add(horse);
+        }
+    }
+
+    public static void dismissReplacedHorses() {
+        if (!REPLACED.isEmpty()) {
+            REPLACED.forEach(Summons::dismissHorse);
+            REPLACED.clear();
+        }
+    }
+
+    private static UUID horseOwner(SkeletonHorse horse) {
+        return readUUID(Balm.hooks().getPersistentData(horse), HORSE_OWNER);
+    }
+
+    /** Leaves behind what players put on the horse. */
+    private static void dismissHorse(Mob horse) {
+        if (horse.isRemoved() || !(horse.level() instanceof ServerLevel)) {
+            return;
+        }
+        if (horse.isLeashed()) {
+            horse.dropLeash(true, true);
+        }
+        ItemStack armor = horse.getItemBySlot(EquipmentSlot.BODY);
+        if (!armor.isEmpty()) {
+            horse.spawnAtLocation(armor);
+        }
+        dismiss(horse);
     }
 
     public static void dismiss(Mob mob) {

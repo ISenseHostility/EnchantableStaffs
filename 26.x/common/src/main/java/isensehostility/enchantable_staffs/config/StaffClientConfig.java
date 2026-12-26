@@ -12,10 +12,13 @@ import net.minecraft.util.StringRepresentable;
 @Config(value = EnchantableStaffs.MOD_ID, type = "client")
 public class StaffClientConfig {
 
-    @Comment("The charge readout shown while you hold a staff.")
+    @Comment("The charge readout.")
     public Hud hud = new Hud();
 
     public static class Hud {
+        @Comment("When the charge readout is shown. HOLDING_STAFF: while you hold a staff. NOT_FULL: also while your charge isn't full. ALWAYS: all the time. Valid values: HOLDING_STAFF, NOT_FULL, ALWAYS")
+        public HudVisibility visibility = HudVisibility.HOLDING_STAFF;
+
         @Comment("Where the charge readout goes. ABOVE_HOTBAR moves up for extra rows of hearts. Valid values: ABOVE_HOTBAR, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT")
         public HudPosition position = HudPosition.ABOVE_HOTBAR;
 
@@ -33,6 +36,17 @@ public class StaffClientConfig {
     }
 
     /** Balm only accepts enums that are {@link StringRepresentable}; values are written as their names. */
+    public enum HudVisibility implements StringRepresentable {
+        HOLDING_STAFF,
+        NOT_FULL,
+        ALWAYS;
+
+        @Override
+        public String getSerializedName() {
+            return name();
+        }
+    }
+
     public enum HudPosition implements StringRepresentable {
         ABOVE_HOTBAR,
         TOP_LEFT,

@@ -70,7 +70,13 @@ public enum SpellType {
     RING_OF_FANGS("ring_of_fangs", Enchantment.Rarity.UNCOMMON, 1, 10, c -> c.ringOfFangs, s -> s.ringOfFangs, Spells::ringOfFangs, SUMMON),
     SUMMON_VEX("summon_vex", Enchantment.Rarity.UNCOMMON, 1, 10, c -> c.summonVex, s -> s.summonVex, Spells::summonVex, SUMMON),
     EVOKER_FANGS("evoker_fangs", Enchantment.Rarity.UNCOMMON, 1, 10, c -> c.evokerFangs, s -> s.evokerFangs, Spells::evokerFangs, SUMMON),
-    CONVERSION("conversion", Enchantment.Rarity.RARE, 1, 10, c -> c.conversion, s -> s.conversion, Spells::conversion, UNDEAD);
+    CONVERSION("conversion", Enchantment.Rarity.RARE, 1, 10, c -> c.conversion, s -> s.conversion, Spells::conversion, UNDEAD),
+    FROST_NOVA("frost_nova", Enchantment.Rarity.UNCOMMON, 1, 10, c -> c.frostNova, s -> s.frostNova, Spells::frostNova, ICE),
+    ICE_SHARD("ice_shard", Enchantment.Rarity.COMMON, 3, 10, c -> c.iceShard, s -> s.iceShard, Spells::iceShard, ICE),
+    ICE_WALL("ice_wall", Enchantment.Rarity.UNCOMMON, 1, 10, c -> c.iceWall, s -> s.iceWall, Spells::iceWall, ICE),
+    ENTANGLE("entangle", Enchantment.Rarity.UNCOMMON, 1, 10, c -> c.entangle, s -> s.entangle, Spells::entangle, NATURE),
+    BARKSKIN("barkskin", Enchantment.Rarity.RARE, 2, 10, c -> c.barkskin, s -> s.barkskin, Spells::barkskin, NATURE),
+    HARVEST("harvest", Enchantment.Rarity.COMMON, 1, 10, c -> c.harvest, s -> s.harvest, Spells::harvest, NATURE);
 
     private final String id;
     private final Enchantment.Rarity rarity;

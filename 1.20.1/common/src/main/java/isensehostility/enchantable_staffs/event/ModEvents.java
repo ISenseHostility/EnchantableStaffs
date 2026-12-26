@@ -5,6 +5,7 @@ import isensehostility.enchantable_staffs.charge.ModifierLogic;
 import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.entity.FriendlyMobs;
 import isensehostility.enchantable_staffs.entity.StaffHitTracker;
+import isensehostility.enchantable_staffs.entity.Summons;
 import isensehostility.enchantable_staffs.item.StaffItem;
 import isensehostility.enchantable_staffs.registry.ModEffects;
 import isensehostility.enchantable_staffs.spell.SpectralWings;
@@ -28,6 +29,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.horse.SkeletonHorse;
 
 public final class ModEvents {
     private ModEvents() {
@@ -39,6 +41,9 @@ public final class ModEvents {
         events.onEvent(EntityAddedEvent.class, event -> {
             if (!event.getLevel().isClientSide) {
                 FriendlyMobs.onEntityLoaded(event.getEntity());
+                if (event.getEntity() instanceof SkeletonHorse horse) {
+                    Summons.onHorseLoaded(horse);
+                }
             }
         });
         events.onEvent(PlayerLoginEvent.class, event -> {
@@ -60,6 +65,7 @@ public final class ModEvents {
     private static void onPlayerTick(ServerPlayer player) {
         ChargeManager.tick(player);
         SpectralWings.tick(player);
+        Summons.dismissReplacedHorses();
     }
 
     /** Called from {@code ServerPlayerMixin} right before the player's death drops. */

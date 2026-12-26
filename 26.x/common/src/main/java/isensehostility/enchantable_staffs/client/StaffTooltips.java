@@ -1,7 +1,7 @@
 package isensehostility.enchantable_staffs.client;
 
 import isensehostility.enchantable_staffs.charge.StaffStats;
-import isensehostility.enchantable_staffs.item.StaffItem;
+import isensehostility.enchantable_staffs.item.ScrollItem;
 import isensehostility.enchantable_staffs.registry.ModComponents;
 import isensehostility.enchantable_staffs.spell.Element;
 import isensehostility.enchantable_staffs.spell.SpellEnchantments;
@@ -19,9 +19,11 @@ import net.minecraft.world.item.ItemStack;
 import java.util.function.Consumer;
 
 /**
- * What a staff adds (max charge, regeneration, spell cost and range) and a Warp staff's point are always shown.
+ * What a staff adds (max charge, regeneration, spell cost and range), that scrolls can be cast, and the point of a
+ * Warp staff or scroll are always shown.
  * Hold Shift for elements, charge cost and modifier (with what it does); hold Ctrl for the easter eggs.
- * A spell that costs more than the player's maximum charge always says so.
+ * A staff whose spell costs more than the player's maximum charge always says so; a scroll, which needs no charge
+ * to cast, only on Shift.
  */
 final class StaffTooltips {
     private StaffTooltips() {
@@ -30,7 +32,12 @@ final class StaffTooltips {
     static void append(ItemStack stack, Consumer<Component> tooltip, boolean showModifier) {
         appendStats(stack, tooltip);
         SpellType type = SpellEnchantments.getSpell(stack);
-        if (type == SpellType.WARP && stack.getItem() instanceof StaffItem) {
+        boolean scroll = stack.getItem() instanceof ScrollItem;
+        boolean castable = !scroll || ScrollItem.isCastable();
+        if (scroll && castable && type != null && type.isEnabled()) {
+            tooltip.accept(Component.translatable("tooltip.enchantable_staffs.scroll_cast").withStyle(ChatFormatting.GRAY));
+        }
+        if (type == SpellType.WARP && castable) {
             appendWarpPoint(stack, tooltip);
         }
         StaffModifier modifier = showModifier ? StaffModifier.get(stack) : StaffModifier.NONE;
@@ -47,7 +54,7 @@ final class StaffTooltips {
                 : null;
 
         if (!minecraft.hasShiftDown()) {
-            if (tooExpensive != null) {
+            if (tooExpensive != null && !scroll) {
                 tooltip.accept(tooExpensive);
             }
             tooltip.accept(Component.translatable("tooltip.enchantable_staffs.hold_shift").withStyle(ChatFormatting.DARK_GRAY));
@@ -58,7 +65,7 @@ final class StaffTooltips {
             for (Element element : type.getElements()) {
                 tooltip.accept(element.getDisplayName().withStyle(element.getColor(), ChatFormatting.BOLD));
             }
-            tooltip.accept(Component.translatable("tooltip.enchantable_staffs.charge_cost", cost).withStyle(ChatFormatting.AQUA));
+            tooltip.accept(Component.translatable(scroll ? "tooltip.enchantable_staffs.charge_cost_on_staff" : "tooltip.enchantable_staffs.charge_cost", cost).withStyle(ChatFormatting.AQUA));
             if (tooExpensive != null) {
                 tooltip.accept(tooExpensive);
             }

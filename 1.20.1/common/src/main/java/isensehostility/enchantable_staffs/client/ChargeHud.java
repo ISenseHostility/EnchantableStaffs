@@ -20,9 +20,9 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Charge readout while a staff is held: a label and a thin bar, coloured red / yellow / green
+ * Charge readout, normally while a staff is held: a label and a thin bar, coloured red / yellow / green
  * and aqua when full. The bar marks what the held staff's spell costs, and the label names the
- * element Elemental Efficiency picked while it lasts. Where it goes is up to
+ * element Elemental Efficiency picked while it lasts. Where it goes and when it shows is up to
  * the client config ({@link StaffClientConfig.Hud}).
  */
 public final class ChargeHud {
@@ -43,12 +43,12 @@ public final class ChargeHud {
         if (player == null || minecraft.options.hideGui || player.isSpectator()) {
             return;
         }
+        StaffClientConfig.Hud config = ModConfig.client().hud;
         ItemStack staff = heldStaff(player);
-        if (staff == null) {
+        if (staff == null && !isShownWithoutStaff(config)) {
             return;
         }
 
-        StaffClientConfig.Hud config = ModConfig.client().hud;
         int charge = ClientHooks.getCharge();
         int max = Math.max(1, ClientHooks.getMaxCharge());
         ChatFormatting color = colorFor(charge, max);
@@ -102,9 +102,9 @@ public final class ChargeHud {
             graphics.fill(x, barY, x + filled, barY + 2, 0xFF000000 | rgb);
         }
 
-        SpellEnchantment spell = SpellEnchantment.getSpell(staff);
+        SpellEnchantment spell = staff != null ? SpellEnchantment.getSpell(staff) : null;
         SpellType type = spell == null ? null : spell.getType();
-        if (config.showSpellCost && type != null) {
+        if (config.showSpellCost && type != null && !player.getAbilities().instabuild) {
             int cost = ClientHooks.getSpellCost(player, staff, type);
             if (cost > 0 && cost <= max) {
                 int costX = scale(cost, max);
@@ -130,6 +130,18 @@ public final class ChargeHud {
         int percent = ChargeManager.efficiencyPercent(efficiency);
         return Component.empty().append(charge).append(" ")
                 .append(Component.translatable("hud.enchantable_staffs.efficient_element", element.getDisplayName(), percent).withStyle(element.getColor()));
+    }
+
+    private static boolean isShownWithoutStaff(StaffClientConfig.Hud config) {
+        int max = ClientHooks.getMaxCharge();
+        if (max <= 0 || config.visibility == null) {
+            return false; // the server hasn't sent the charge (yet)
+        }
+        return switch (config.visibility) {
+            case HOLDING_STAFF -> false;
+            case NOT_FULL -> ClientHooks.getCharge() < max;
+            case ALWAYS -> true;
+        };
     }
 
     /** The staff in the main hand, else the off hand; one with a spell wins over one without. */

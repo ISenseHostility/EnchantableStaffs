@@ -1,5 +1,18 @@
 package isensehostility.enchantable_staffs.gametest;
 
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.equine.SkeletonHorse;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.CocoaBlock;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.NetherWartBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import isensehostility.enchantable_staffs.block.ConjuredIceBlock;
+import isensehostility.enchantable_staffs.registry.ModBlocks;
+import isensehostility.enchantable_staffs.registry.ModTags;
 import com.mojang.authlib.GameProfile;
 import isensehostility.enchantable_staffs.EnchantableStaffs;
 import isensehostility.enchantable_staffs.charge.GreedValues;
@@ -319,6 +332,36 @@ public class StaffGameTests {
         castSpell(helper, SpellType.CONVERSION);
     }
 
+    @GameTest(maxTicks = 100)
+    public void castFrostNova(GameTestHelper helper) {
+        castSpell(helper, SpellType.FROST_NOVA);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void castIceShard(GameTestHelper helper) {
+        castSpell(helper, SpellType.ICE_SHARD);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void castIceWall(GameTestHelper helper) {
+        castSpell(helper, SpellType.ICE_WALL);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void castEntangle(GameTestHelper helper) {
+        castSpell(helper, SpellType.ENTANGLE);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void castBarkskin(GameTestHelper helper) {
+        castSpell(helper, SpellType.BARKSKIN);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void castHarvest(GameTestHelper helper) {
+        castSpell(helper, SpellType.HARVEST);
+    }
+
     @GameTest
     public void castEverySpellIsCovered(GameTestHelper helper) {
         java.util.Set<String> tested = new java.util.HashSet<>();
@@ -350,7 +393,8 @@ public class StaffGameTests {
                 player.setItemInHand(InteractionHand.OFF_HAND, cursed);
             }
             case MAGICAL_STRENGTHENING -> player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.DIAMOND_SWORD));
-            case FLAME_BREATH, FREEZE_BREATH, DRAGON_BREATH -> player.setXRot(10.0F);
+            case FLAME_BREATH, FREEZE_BREATH, DRAGON_BREATH, ENTANGLE -> player.setXRot(10.0F);
+            case HARVEST -> plant(helper, 2, 2, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, CropBlock.MAX_AGE));
             case HEALING_RAY -> {
                 player.setXRot(10.0F);
                 FriendlyMobs.makeFriendly(zombie); // it doesn't heal hostile ones
@@ -395,6 +439,15 @@ public class StaffGameTests {
             case CREATE_LAVA -> check(anyBlock(helper, Blocks.LAVA), "no lava placed");
             case GLOW -> check(zombie.hasEffect(MobEffects.GLOWING), "zombie is not glowing");
             case FLAME_BREATH -> check(zombie.isOnFire(), "zombie is not burning");
+            case FREEZE_BREATH, FROST_NOVA -> {
+                check(zombie.hasEffect(MobEffects.SLOWNESS), "zombie is not slowed");
+                check(zombie.isFullyFrozen(), "zombie is not frozen");
+            }
+            case ICE_SHARD -> check(!helper.getLevel().getEntitiesOfClass(Snowball.class, around(player, 8)).isEmpty(), "no ice shard found");
+            case ICE_WALL -> check(countIce(helper) == 15, "expected a wall of 15 blocks, found " + countIce(helper));
+            case ENTANGLE -> check(zombie.hasEffect(ModEffects.ENTANGLED), "zombie is not entangled");
+            case BARKSKIN -> check(player.getEffect(MobEffects.RESISTANCE).getAmplifier() == type.getMaxLevel() - 1, "wrong resistance level");
+            case HARVEST -> check(helper.getBlockState(new BlockPos(2, 1, 2)).getValue(CropBlock.AGE) == 0, "wheat was not planted again");
             default -> {
             }
         }
@@ -1492,7 +1545,6 @@ public class StaffGameTests {
     public void sneakFeedsUntilFull(GameTestHelper helper) {
         floor(helper);
         ServerPlayer player = player(helper, 0.0F);
-        player.setGameMode(GameType.SURVIVAL);
         ItemStack greed = new ItemStack(ModItems.PLATED_NETHERITE_STAFF.asItem());
         StaffModifier.set(greed, StaffModifier.GREED);
         player.setItemInHand(InteractionHand.MAIN_HAND, greed);
@@ -1554,7 +1606,6 @@ public class StaffGameTests {
     public void settingTheWarpPointIsFree(GameTestHelper helper) {
         floor(helper);
         ServerPlayer player = player(helper, 60.0F);
-        player.setGameMode(GameType.SURVIVAL);
         ItemStack staff = staff(helper, SpellType.WARP);
         player.setItemInHand(InteractionHand.MAIN_HAND, staff);
         ChargeManager.setCharge(player, 0);
@@ -1701,7 +1752,282 @@ public class StaffGameTests {
         return CastSpellTrigger.TriggerInstance.CODEC.parse(ops, JsonParser.parseString(json)).getOrThrow();
     }
 
+    // ------------------------------------------------------------------ 3.6.0
+
+    /** The wall keeps out of creatures, melts by itself through block ticks the chunk saves, and drops nothing. */
+    @GameTest(maxTicks = 260)
+    public void iceWallMelts(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 60.0F);
+        Zombie zombie = helper.spawn(Compat.ZOMBIE, 3, 1, 5);
+        zombie.setNoAi(true);
+        helper.setBlock(6, 1, 5, Blocks.STONE); // the wall steps up over it
+        check(cast(helper, player, staff(helper, SpellType.ICE_WALL), SpellType.ICE_WALL), "ice wall failed");
+        Block ice = ModBlocks.CONJURED_ICE.asBlock();
+        check(helper.getBlockState(new BlockPos(4, 3, 5)).is(ice), "no ice in the middle");
+        check(helper.getBlockState(new BlockPos(6, 1, 5)).is(Blocks.STONE), "the wall replaced a solid block");
+        check(helper.getBlockState(new BlockPos(6, 4, 5)).is(ice), "the wall should step up over the stone");
+        check(helper.getLevel().noCollision(zombie), "the wall buried a creature");
+        for (int y = 1; y <= 3; y++) {
+            check(helper.getLevel().getBlockTicks().hasScheduledTick(helper.absolutePos(new BlockPos(4, y, 5)), ice), "no melting scheduled");
+        }
+        discard(player);
+        int placed = countIce(helper);
+        helper.runAfterDelay(ConjuredIceBlock.DURATION - 5, () -> check(countIce(helper) == placed, "the wall melted too early"));
+        helper.runAfterDelay(ConjuredIceBlock.DURATION + 15, () -> {
+            check(countIce(helper) == 0, "the wall did not melt");
+            check(helper.getLevel().getEntitiesOfClass(ItemEntity.class, zombie.getBoundingBox().inflate(8)).isEmpty(), "the wall dropped something");
+            helper.succeed();
+        });
+    }
+
+    @GameTest
+    public void iceShardHurtsOnlyEnemies(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 0.0F);
+        Zombie zombie = helper.spawn(Compat.ZOMBIE, 4, 1, 6);
+        zombie.setNoAi(true);
+        TamableAnimal wolf = helper.spawn(entityType("wolf"), 3, 1, 6);
+        wolf.setNoAi(true);
+        wolf.tame(player);
+        wolf.setHealth(wolf.getMaxHealth());
+
+        castAndLand(helper, player, SpellType.ICE_SHARD, Snowball.class, new EntityHitResult(zombie));
+        // Level III: 8 damage, less the zombie's 2 points of armor.
+        check(zombie.getHealth() < 13.0F && zombie.getHealth() > 11.0F, "a level III ice shard should do about 8 damage, the zombie has " + zombie.getHealth());
+        check(zombie.hasEffect(MobEffects.SLOWNESS) && zombie.isFullyFrozen(), "an ice shard should slow and freeze");
+        castAndLand(helper, player, SpellType.ICE_SHARD, Snowball.class, new EntityHitResult(wolf));
+        check(wolf.getHealth() == wolf.getMaxHealth(), "an ice shard must spare the caster's pet");
+        check(!wolf.hasEffect(MobEffects.SLOWNESS), "an ice shard must not slow the caster's pet");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void entangledCreaturesStayPut(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 10.0F);
+        Zombie zombie = helper.spawn(Compat.ZOMBIE, 4, 1, 6);
+        helper.setBlock(4, 1, 5, Blocks.STONE);
+        helper.setBlock(4, 2, 5, Blocks.STONE);
+        check(!cast(helper, player, staff(helper, SpellType.ENTANGLE), SpellType.ENTANGLE), "entangle must not go through walls");
+        helper.setBlock(4, 1, 5, Blocks.AIR);
+        helper.setBlock(4, 2, 5, Blocks.AIR);
+        FriendlyMobs.makeFriendly(zombie);
+        check(!cast(helper, player, staff(helper, SpellType.ENTANGLE), SpellType.ENTANGLE), "entangle must spare friendly summons");
+        zombie.discard();
+
+        Zombie enemy = helper.spawn(Compat.ZOMBIE, 4, 1, 6);
+        check(cast(helper, player, staff(helper, SpellType.ENTANGLE), SpellType.ENTANGLE), "entangle failed");
+        check(enemy.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0.0D, "an entangled creature should have no speed");
+        enemy.setDeltaMovement(0.8D, 0.6D, 0.8D); // as if knocked back
+        Vec3 start = enemy.position();
+        discard(player);
+        helper.runAfterDelay(15, () -> {
+            check(enemy.position().distanceTo(start) < 0.1D, "an entangled creature moved " + enemy.position().distanceTo(start) + " blocks");
+            helper.succeed();
+        });
+    }
+
+    @GameTest
+    public void harvestReplantsRipeCrops(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 0.0F);
+        ItemStack staff = staff(helper, SpellType.HARVEST);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        plant(helper, 3, 2, Blocks.CARROTS.defaultBlockState().setValue(CropBlock.AGE, 3));
+        int before = ChargeManager.getCharge(player);
+        check(staff.use(helper.getLevel(), player, InteractionHand.MAIN_HAND) instanceof InteractionResult.Fail, "harvest without ripe crops should fail");
+        check(ChargeManager.getCharge(player) == before, "a failed harvest must not cost charge");
+
+        plant(helper, 2, 2, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, CropBlock.MAX_AGE));
+        helper.setBlock(5, 0, 2, Blocks.SOUL_SAND);
+        helper.setBlock(5, 1, 2, Blocks.NETHER_WART.defaultBlockState().setValue(NetherWartBlock.AGE, NetherWartBlock.MAX_AGE));
+        helper.setBlock(6, 1, 2, Blocks.JUNGLE_LOG);
+        helper.setBlock(6, 1, 3, Blocks.COCOA.defaultBlockState().setValue(CocoaBlock.AGE, CocoaBlock.MAX_AGE).setValue(CocoaBlock.FACING, Direction.NORTH));
+        check(staff.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction(), "harvest failed");
+        check(helper.getBlockState(new BlockPos(2, 1, 2)).getValue(CropBlock.AGE) == 0, "wheat was not planted again");
+        check(helper.getBlockState(new BlockPos(3, 1, 2)).getValue(CropBlock.AGE) == 3, "an unripe crop must stay as it is");
+        check(helper.getBlockState(new BlockPos(5, 1, 2)).getValue(NetherWartBlock.AGE) == 0, "nether wart was not planted again");
+        BlockState cocoa = helper.getBlockState(new BlockPos(6, 1, 3));
+        check(cocoa.getValue(CocoaBlock.AGE) == 0 && cocoa.getValue(CocoaBlock.FACING) == Direction.NORTH, "cocoa was not planted again as it was");
+        check(dropped(helper, player, Items.WHEAT) == 1, "expected 1 wheat, got " + dropped(helper, player, Items.WHEAT));
+        check(dropped(helper, player, Items.COCOA_BEANS) == 2, "cocoa drops 3 beans and keeps 1, got " + dropped(helper, player, Items.COCOA_BEANS));
+        check(dropped(helper, player, Items.NETHER_WART) >= 1, "nether wart dropped nothing");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void scrollsCastOnceWithoutCharge(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 60.0F);
+        ItemStack scrolls = scroll(helper, SpellType.HEAL);
+        scrolls.setCount(2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, scrolls);
+        ChargeManager.setCharge(player, 0);
+
+        player.setHealth(player.getMaxHealth());
+        check(scrolls.use(helper.getLevel(), player, InteractionHand.MAIN_HAND) instanceof InteractionResult.Fail, "healing at full health should fail");
+        check(scrolls.getCount() == 2, "a failed cast must not use up a scroll");
+
+        player.setHealth(10.0F);
+        check(scrolls.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction(), "casting from a scroll failed");
+        check(player.getHealth() > 10.0F, "the scroll's spell did nothing");
+        check(scrolls.getCount() == 1, "casting should use up one scroll, " + scrolls.getCount() + " left");
+        check(ChargeManager.getCharge(player) == 0, "a scroll must not touch the charge");
+        check(player.getCooldowns().isOnCooldown(staff(helper, SpellType.HEAL)), "a scroll should put staffs on cooldown");
+        check(player.getCooldowns().isOnCooldown(scrolls), "a scroll should put scrolls on cooldown");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void warpScrollsKeepTheirPoint(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 60.0F);
+        ItemStack scroll = scroll(helper, SpellType.WARP);
+        player.setItemInHand(InteractionHand.MAIN_HAND, scroll);
+        Vec3 home = player.position();
+        player.setShiftKeyDown(true);
+        check(scroll.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction(), "a warp scroll should take a warp point");
+        player.setShiftKeyDown(false);
+        check(scroll.getCount() == 1 && scroll.has(ModComponents.warpPoint()), "setting the point must not use up the scroll");
+        player.teleportTo(home.x + 2, home.y, home.z + 2);
+        check(scroll.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction(), "warping with a scroll failed");
+        check(player.position().distanceTo(home) < 0.01, "player is not at the warp point");
+        check(scroll.isEmpty(), "warping should use up the scroll");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest(environment = CONFIG_ENVIRONMENT)
+    public void scrollCastingCanBeSwitchedOff(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 60.0F);
+        ItemStack scroll = scroll(helper, SpellType.BARKSKIN);
+        player.setItemInHand(InteractionHand.MAIN_HAND, scroll);
+        setCastFromScrolls(false);
+        try {
+            check(scroll.use(helper.getLevel(), player, InteractionHand.MAIN_HAND) instanceof InteractionResult.Pass, "scrolls should do nothing when switched off");
+            check(!player.hasEffect(MobEffects.RESISTANCE), "the spell was cast anyway");
+        } finally {
+            setCastFromScrolls(true);
+        }
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void creativeCastingIsFree(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 60.0F);
+        player.setGameMode(GameType.CREATIVE);
+        ChargeManager.setCharge(player, 0);
+        ItemStack staff = staff(helper, SpellType.BARKSKIN);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        check(staff.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction(), "casting in creative mode should need no charge");
+        check(player.hasEffect(MobEffects.RESISTANCE), "the spell did nothing");
+        check(ChargeManager.getCharge(player) == 0 && staff.getDamageValue() == 0, "casting in creative mode must cost nothing");
+
+        ItemStack scroll = scroll(helper, SpellType.HARVEST);
+        plant(helper, 2, 2, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, CropBlock.MAX_AGE));
+        player.setItemInHand(InteractionHand.MAIN_HAND, scroll);
+        check(scroll.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction(), "casting from a scroll in creative mode failed");
+        check(scroll.getCount() == 1, "creative mode must not use up scrolls");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest(skyAccess = true)
+    public void sneakingClearsTheWeather(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 0.0F);
+        ItemStack staff = staff(helper, SpellType.WEATHER_ALTERATION);
+        player.setShiftKeyDown(true);
+        var server = helper.getLevel().getServer();
+        server.setWeatherParameters(0, 6000, true, true);
+        check(cast(helper, player, staff, SpellType.WEATHER_ALTERATION), "clearing the weather failed");
+        check(!server.getWeatherData().isRaining() && !server.getWeatherData().isThundering(), "the weather is not clear");
+        check(!cast(helper, player, staff, SpellType.WEATHER_ALTERATION), "clearing clear weather should fail");
+        player.setShiftKeyDown(false);
+        check(cast(helper, player, staff, SpellType.WEATHER_ALTERATION), "altering the weather failed");
+        check(server.getWeatherData().isRaining(), "without sneaking, clear weather turns to rain or thunder");
+        server.setWeatherParameters(6000, 0, false, false);
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void oneSkeletonHorseAtATime(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 60.0F);
+        ItemStack staff = staff(helper, SpellType.SUMMON_SKELETON_HORSE);
+        check(cast(helper, player, staff, SpellType.SUMMON_SKELETON_HORSE), "first skeleton horse failed");
+        SkeletonHorse first = helper.getLevel().getEntitiesOfClass(SkeletonHorse.class, around(player, 3)).getFirst();
+        first.snapTo(first.getX() + 2.0D, first.getY(), first.getZ() - 3.0D);
+        check(!Summons.around(player).contains(first), "a skeleton horse must not count as a summon");
+        check(cast(helper, player, staff, SpellType.SUMMON_SKELETON_HORSE), "second skeleton horse failed");
+        check(first.isRemoved(), "the first skeleton horse should leave");
+        List<SkeletonHorse> horses = helper.getLevel().getEntitiesOfClass(SkeletonHorse.class, around(player, 3), Entity::isAlive);
+        check(horses.size() == 1, "expected one skeleton horse, found " + horses.size());
+
+        // As if the second was in a chunk that wasn't loaded when a third was summoned.
+        SkeletonHorse second = horses.getFirst();
+        Summons.onHorseLoaded(second);
+        Summons.dismissReplacedHorses();
+        check(second.isAlive(), "the current skeleton horse must stay");
+        ChargeManager.data(player).store("skeleton_horse", UUIDUtil.CODEC, UUID.randomUUID());
+        Summons.onHorseLoaded(second);
+        Summons.dismissReplacedHorses();
+        check(second.isRemoved(), "a replaced skeleton horse should leave when its chunk loads");
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void necromancyRaisesWhatTheTagLists(GameTestHelper helper) {
+        List<EntityType<?>> types = new ArrayList<>();
+        BuiltInRegistries.ENTITY_TYPE.getTagOrEmpty(ModTags.NECROMANCY_MOBS).forEach(type -> types.add(type.value()));
+        check(types.size() == 5, "expected 5 kinds of undead, found " + types);
+        for (EntityType<?> type : types) {
+            check(type.create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED) instanceof Mob mob && FriendlyMobs.usesTargetGoals(mob), type + " can't be turned friendly");
+        }
+        helper.succeed();
+    }
+
     // ------------------------------------------------------------------ helpers
+
+    private static void plant(GameTestHelper helper, int x, int z, BlockState crop) {
+        helper.setBlock(x, 0, z, Blocks.FARMLAND);
+        helper.setBlock(x, 1, z, crop);
+    }
+
+    private static int dropped(GameTestHelper helper, ServerPlayer player, Item item) {
+        return helper.getLevel().getEntitiesOfClass(ItemEntity.class, around(player, 8), e -> e.getItem().is(item))
+                .stream().mapToInt(e -> e.getItem().getCount()).sum();
+    }
+
+    private static int countIce(GameTestHelper helper) {
+        int count = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(helper.absolutePos(new BlockPos(0, 0, 0)), helper.absolutePos(new BlockPos(7, 7, 7)))) {
+            if (helper.getLevel().getBlockState(pos).is(ModBlocks.CONJURED_ICE.asBlock())) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static ItemStack scroll(GameTestHelper helper, SpellType type) {
+        ItemStack scroll = new ItemStack(ModItems.SCROLL.asItem());
+        scroll.enchant(ench(helper, type.getKey()), type.getMaxLevel());
+        return scroll;
+    }
+
+    private static void setCastFromScrolls(boolean enabled) {
+        Balm.config().updateLocalConfig(StaffConfig.class, config -> config.staff.castFromScrolls = enabled);
+        ModConfig.invalidate();
+    }
 
     private static void check(boolean condition, String message) {
         if (!condition) {
@@ -1717,8 +2043,10 @@ public class StaffGameTests {
         }
     }
 
+    /** In survival mode: in creative mode, which mock players start in, spells are free. */
     private static ServerPlayer player(GameTestHelper helper, float pitch) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
         Vec3 pos = helper.absoluteVec(new Vec3(4.5, 1.0, 4.5));
         player.snapTo(pos.x, pos.y, pos.z, 0.0F, pitch);
         player.setYHeadRot(0.0F);

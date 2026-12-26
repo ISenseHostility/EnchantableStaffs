@@ -35,6 +35,12 @@
     "enchantable_staffs:ring_of_fangs",
     "enchantable_staffs:summon_vex",
     "enchantable_staffs:evoker_fangs",
-    "enchantable_staffs:conversion"
+    "enchantable_staffs:conversion",
+    "enchantable_staffs:frost_nova",
+    "enchantable_staffs:ice_shard",
+    "enchantable_staffs:ice_wall",
+    "enchantable_staffs:entangle",
+    "enchantable_staffs:barkskin",
+    "enchantable_staffs:harvest"
   ]
 }

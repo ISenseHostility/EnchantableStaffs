@@ -3,6 +3,7 @@ package isensehostility.enchantable_staffs.registry;
 import isensehostility.enchantable_staffs.EnchantableStaffs;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 
 public final class ModTags {
@@ -12,6 +13,8 @@ public final class ModTags {
     public static final TagKey<Item> REPAIRS_IRON_STAFFS = TagKey.create(Registries.ITEM, EnchantableStaffs.id("repairs_iron_staffs"));
     public static final TagKey<Item> REPAIRS_GOLD_STAFFS = TagKey.create(Registries.ITEM, EnchantableStaffs.id("repairs_gold_staffs"));
     public static final TagKey<Item> REPAIRS_NETHERITE_STAFFS = TagKey.create(Registries.ITEM, EnchantableStaffs.id("repairs_netherite_staffs"));
+    /** What Necromancy can raise, one picked at random. */
+    public static final TagKey<EntityType<?>> NECROMANCY_MOBS = TagKey.create(Registries.ENTITY_TYPE, EnchantableStaffs.id("necromancy_mobs"));
 
     private ModTags() {
     }

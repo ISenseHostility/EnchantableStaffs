@@ -9,17 +9,17 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.equine.SkeletonHorse;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.LiquidBlockContainer;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
-
-import java.util.List;
+import net.minecraft.world.level.material.PushReaction;
 
 /**
  * The parts of the Minecraft API that differ between the 26.x versions, for Minecraft 26.1 to 26.1.2.
@@ -32,11 +32,13 @@ public final class Compat {
     public static final EntityType<Vex> VEX = EntityType.VEX;
     public static final EntityType<Villager> VILLAGER = EntityType.VILLAGER;
     public static final EntityType<Zombie> ZOMBIE = EntityType.ZOMBIE;
-    /** What Necromancy can raise, one picked at random. */
-    public static final List<EntityType<? extends Monster>> NECROMANCY_MOBS = List.of(
-            EntityType.SKELETON, EntityType.STRAY, EntityType.ZOMBIE, EntityType.HUSK, EntityType.ZOMBIE_VILLAGER);
 
     private Compat() {
+    }
+
+    /** Block properties whose names changed: sounds like glass, as ice does, and pistons can't move it. */
+    public static BlockBehaviour.Properties glassAndImmovable(BlockBehaviour.Properties properties) {
+        return properties.sound(SoundType.GLASS).pushReaction(PushReaction.BLOCK);
     }
 
     /** Whether {@code container} (a waterloggable block, say) can take a source block of {@code fluid}. */

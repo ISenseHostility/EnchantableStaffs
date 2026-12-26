@@ -11,7 +11,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Who a harmful spell (breath, lightning, fangs, projectiles, explosions, Glow, Turn Undead) leaves alone, and who a
+ * Who a harmful spell (breath, lightning, fangs, projectiles, explosions, Frost Nova, Entangle, Glow, Turn Undead) leaves alone, and who a
  * healing spell helps.
  */
 public final class SpellTargets {
@@ -41,7 +41,7 @@ public final class SpellTargets {
 
     /**
      * Whether {@code target} must not take this damage, because it comes from something a staff made (evoker fangs,
-     * a fireball or wither skull, dragon's breath) and its caster must spare the target. The caster is not spared:
+     * an ice shard, fireball or wither skull, dragon's breath) and its caster must spare the target. The caster is not spared:
      * what they made hurts them as it would in vanilla.
      */
     public static boolean isSpared(DamageSource source, Entity target) {

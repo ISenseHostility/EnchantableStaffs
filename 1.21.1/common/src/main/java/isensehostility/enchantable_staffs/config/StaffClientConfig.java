@@ -11,10 +11,13 @@ import net.blay09.mods.balm.api.config.reflection.Config;
 @Config(value = EnchantableStaffs.MOD_ID, type = "client")
 public class StaffClientConfig {
 
-    @Comment("The charge readout shown while you hold a staff.")
+    @Comment("The charge readout.")
     public Hud hud = new Hud();
 
     public static class Hud {
+        @Comment("When the charge readout is shown. HOLDING_STAFF: while you hold a staff. NOT_FULL: also while your charge isn't full. ALWAYS: all the time. Valid values: HOLDING_STAFF, NOT_FULL, ALWAYS")
+        public HudVisibility visibility = HudVisibility.HOLDING_STAFF;
+
         @Comment("Where the charge readout goes. ABOVE_HOTBAR moves up for extra rows of hearts. Valid values: ABOVE_HOTBAR, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT")
         public HudPosition position = HudPosition.ABOVE_HOTBAR;
 
@@ -29,6 +32,12 @@ public class StaffClientConfig {
 
         @Comment("While Elemental Efficiency lasts, shows next to the charge which element it makes cheaper.")
         public boolean showEfficientElement = true;
+    }
+
+    public enum HudVisibility {
+        HOLDING_STAFF,
+        NOT_FULL,
+        ALWAYS
     }
 
     public enum HudPosition {

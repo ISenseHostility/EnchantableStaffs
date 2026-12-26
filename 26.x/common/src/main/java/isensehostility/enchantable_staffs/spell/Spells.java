@@ -6,18 +6,22 @@ import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.entity.FriendlyMobs;
 import isensehostility.enchantable_staffs.entity.Summons;
 import isensehostility.enchantable_staffs.item.StaffItem;
+import isensehostility.enchantable_staffs.registry.ModBlocks;
 import isensehostility.enchantable_staffs.registry.ModEffects;
 import isensehostility.enchantable_staffs.registry.ModComponents;
 import isensehostility.enchantable_staffs.registry.ModEnchantments;
+import isensehostility.enchantable_staffs.registry.ModTags;
 import isensehostility.enchantable_staffs.util.ModUtils;
 import net.blay09.mods.balm.Balm;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.PowerParticleOption;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -47,6 +51,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.animal.equine.SkeletonHorse;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Vex;
@@ -55,6 +60,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.hurtingprojectile.DragonFireball;
 import net.minecraft.world.entity.projectile.EvokerFangs;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
 import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
 import net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull;
 import net.minecraft.world.item.BoneMealItem;
@@ -66,15 +72,22 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CocoaBlock;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.LiquidBlockContainer;
+import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import static isensehostility.enchantable_staffs.spell.SpellFeedback.Reason;
@@ -86,14 +99,26 @@ import static isensehostility.enchantable_staffs.spell.SpellFeedback.fail;
  */
 public final class Spells {
     public static final String DRACONIC_LEVEL_TAG = "enchantable_staffs:draconic_fireball";
+    /** On the snowball that is an Ice Shard: its spell level. */
+    public static final String ICE_SHARD_LEVEL_TAG = "enchantable_staffs:ice_shard";
     /** Marks lightning bolts, projectiles, evoker fangs and dragon's breath that a staff made. */
     public static final String SPELL_ENTITY_TAG = "enchantable_staffs:spell";
     private static final int TARGET_RANGE = 100;
     private static final int SHORT_TARGET_RANGE = 50;
+    private static final int ENTANGLE_RANGE = 30;
+    private static final int FROST_NOVA_RADIUS = 6;
+    private static final int HARVEST_RANGE = 5;
+    /** Blocks to either side of the middle of an ice wall, and its height. */
+    private static final int ICE_WALL_REACH = 2;
+    private static final int ICE_WALL_HEIGHT = 3;
     /** Self-buffs (Gills, Critical, Elemental Efficiency) can be cast again in their last 10 seconds. */
     public static final int RENEW_WINDOW = 200;
-    // By id: from 26.4 there is no SoundEvents constant for it (blocks get their sounds from block sound sets).
-    private static final SoundEvent POWDER_SNOW_PLACE = SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("block.powder_snow.place"));
+    // By id: from 26.4 there are no SoundEvents constants for these (blocks get their sounds from block sound sets).
+    private static final SoundEvent POWDER_SNOW_PLACE = blockSound("powder_snow.place");
+    private static final SoundEvent ICE_PLACE = blockSound("glass.place");
+    private static final SoundEvent ROOTS_PLACE = blockSound("mangrove_roots.place");
+    private static final SoundEvent WOOD_PLACE = blockSound("wood.place");
+    private static final SoundEvent CROP_BREAK = blockSound("crop.break");
 
     /** 24 points on a radius-4 ring, in order around the caster. */
     private static final int[][] RING = {
@@ -271,6 +296,122 @@ public final class Spells {
         return true;
     }
 
+    /**
+     * A wall of ice across the caster's view, on the block they look at. It follows the ground, replaces
+     * nothing but air and plants, leaves out creatures, and melts after 10 seconds ({@code ConjuredIceBlock}).
+     */
+    static boolean iceWall(SpellContext c) {
+        ServerLevel level = c.level();
+        ServerPlayer player = c.player();
+        BlockHitResult hit = ModUtils.rayTrace(level, player, ClipContext.Fluid.NONE, c.range(SHORT_TARGET_RANGE));
+        if (!ModUtils.hitBlock(hit)) {
+            return fail(c, Reason.NO_BLOCK, Mth.floor(c.range(SHORT_TARGET_RANGE)));
+        }
+        BlockPos middle = hit.getBlockPos().relative(hit.getDirection());
+        Direction across = player.getDirection().getClockWise();
+        BlockState ice = ModBlocks.CONJURED_ICE.asBlock().defaultBlockState();
+        int placed = 0;
+        boolean denied = false;
+        for (int side = -ICE_WALL_REACH; side <= ICE_WALL_REACH; side++) {
+            BlockPos foot = iceWallFoot(level, middle.relative(across, side));
+            for (int y = 0; y < ICE_WALL_HEIGHT; y++) {
+                BlockPos pos = foot.above(y);
+                if (!hasRoomForIce(level, pos) || !level.isUnobstructed(ice, pos, CollisionContext.empty())) {
+                    continue;
+                }
+                if (!ModUtils.canModify(player, pos)) {
+                    denied = true;
+                    continue;
+                }
+                level.setBlockAndUpdate(pos, ice);
+                placed++;
+            }
+        }
+        if (placed == 0) {
+            return fail(c, denied ? Reason.PROTECTED : Reason.NO_ROOM);
+        }
+        Vec3 center = Vec3.atCenterOf(middle);
+        ModUtils.particles(level, ParticleTypes.SNOWFLAKE, center);
+        ModUtils.sound(level, center, ICE_PLACE);
+        return true;
+    }
+
+    /** Where one column of an ice wall starts: up to 2 blocks up out of the ground, or 3 down to it. */
+    private static BlockPos iceWallFoot(ServerLevel level, BlockPos pos) {
+        for (int dy = 0; dy <= 2; dy++) {
+            if (hasRoomForIce(level, pos.above(dy))) {
+                if (dy > 0) {
+                    return pos.above(dy);
+                }
+                for (int down = 0; down <= 3; down++) {
+                    if (!hasRoomForIce(level, pos.below(down + 1))) {
+                        return pos.below(down);
+                    }
+                }
+                return pos; // nothing to stand on: it hangs in the air
+            }
+        }
+        return pos;
+    }
+
+    private static boolean hasRoomForIce(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.isAir() || state.canBeReplaced() && state.getFluidState().isEmpty();
+    }
+
+    /** Harvests the ripe crops around the caster and plants them again with one of the seeds they dropped. */
+    static boolean harvest(SpellContext c) {
+        ServerLevel level = c.level();
+        ServerPlayer player = c.player();
+        int range = Mth.floor(c.range(HARVEST_RANGE));
+        BlockPos center = player.blockPosition();
+        int harvested = 0;
+        boolean denied = false;
+        for (BlockPos at : BlockPos.betweenClosed(center.offset(-range, -range, -range), center.offset(range, range, range))) {
+            BlockState ripe = level.getBlockState(at);
+            BlockState planted = replanted(ripe);
+            if (planted == null) {
+                continue;
+            }
+            if (!ModUtils.canModify(player, at)) {
+                denied = true;
+                continue;
+            }
+            BlockPos pos = at.immutable();
+            ItemStack seed = ripe.getCloneItemStack(level, pos, false);
+            List<ItemStack> drops = Block.getDrops(ripe, level, pos, null, player, c.staff());
+            for (ItemStack drop : drops) {
+                if (!drop.isEmpty() && drop.is(seed.getItem())) {
+                    drop.shrink(1);
+                    break;
+                }
+            }
+            level.setBlockAndUpdate(pos, planted);
+            drops.forEach(drop -> Block.popResource(level, pos, drop));
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 3, 0.3D, 0.3D, 0.3D, 0.0D);
+            harvested++;
+        }
+        if (harvested == 0) {
+            return fail(c, denied ? Reason.PROTECTED : Reason.NOTHING_RIPE);
+        }
+        ModUtils.soundAt(level, player, CROP_BREAK);
+        return true;
+    }
+
+    /** What a ripe crop looks like freshly planted, or {@code null} for anything that isn't a ripe crop. */
+    private static BlockState replanted(BlockState state) {
+        if (state.getBlock() instanceof CropBlock crop) {
+            return crop.isMaxAge(state) ? crop.getStateForAge(0) : null;
+        }
+        if (state.getBlock() instanceof NetherWartBlock) {
+            return state.getValue(NetherWartBlock.AGE) == NetherWartBlock.MAX_AGE ? state.setValue(NetherWartBlock.AGE, 0) : null;
+        }
+        if (state.getBlock() instanceof CocoaBlock) {
+            return state.getValue(CocoaBlock.AGE) == CocoaBlock.MAX_AGE ? state.setValue(CocoaBlock.AGE, 0) : null;
+        }
+        return null;
+    }
+
     // ---------------------------------------------------------------- attacks
 
     static boolean lightningBolt(SpellContext c) {
@@ -381,10 +522,89 @@ public final class Spells {
 
     static boolean freezeBreath(SpellContext c) {
         for (LivingEntity target : spareProtected(c, breath(c, 8, ParticleTypes.SNOWFLAKE))) {
-            target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 30), c.player());
-            target.setTicksFrozen(Math.max(target.getTicksFrozen(), target.getTicksRequiredToFreeze() + 60));
+            chill(c.player(), target, 60, 30, 60);
         }
         ModUtils.soundAt(c.level(), c.player(), POWDER_SNOW_PLACE);
+        return true;
+    }
+
+    /** Freezes and slows everything around the caster. */
+    static boolean frostNova(SpellContext c) {
+        ServerLevel level = c.level();
+        ServerPlayer player = c.player();
+        double radius = c.range(FROST_NOVA_RADIUS);
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius),
+                e -> e.isAlive() && !(e instanceof ArmorStand) && e.distanceToSqr(player) <= radius * radius && !SpellTargets.isProtected(player, e));
+        if (targets.isEmpty()) {
+            return fail(c, Reason.NO_CREATURES);
+        }
+        for (LivingEntity target : targets) {
+            chill(player, target, 100, 3, 200);
+            ModUtils.particlesAtEyes(level, ParticleTypes.SNOWFLAKE, target);
+        }
+        level.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 0.5D, player.getZ(), 200, radius / 2.0D, 0.4D, radius / 2.0D, 0.02D);
+        ModUtils.soundAt(level, player, POWDER_SNOW_PLACE);
+        ModUtils.soundAt(level, player, SoundEvents.PLAYER_HURT_FREEZE);
+        return true;
+    }
+
+    /** A chunk of ice: a snowball underneath, so it needs nothing new on the client. {@link #hitWithIceShard} does the damage. */
+    static boolean iceShard(SpellContext c) {
+        ServerPlayer player = c.player();
+        Vec3 direction = player.getViewVector(1.0F);
+        Snowball shard = new Snowball(c.level(), player, new ItemStack(Items.BLUE_ICE));
+        shard.shoot(direction.x, direction.y, direction.z, 2.5F, 0.0F);
+        Balm.hooks().getPersistentData(shard).putInt(ICE_SHARD_LEVEL_TAG, c.spellLevel());
+        markSpellEntity(shard); // EntityMixin: it spares whoever the caster may not harm
+        c.level().addFreshEntity(shard);
+        ModUtils.soundAt(c.level(), player, SoundEvents.SNOWBALL_THROW);
+        ModUtils.particles(c.level(), ParticleTypes.SNOWFLAKE, ModUtils.projectileOrigin(player, direction));
+        return true;
+    }
+
+    /** Called from the Projectile mixin when any projectile hits something. */
+    public static void hitWithIceShard(Projectile shard, Entity target) {
+        if (!(shard instanceof Snowball) || !(shard.level() instanceof ServerLevel level)) {
+            return;
+        }
+        int spellLevel = Balm.hooks().getPersistentData(shard).getIntOr(ICE_SHARD_LEVEL_TAG, 0);
+        if (spellLevel <= 0 || shard.getOwner() instanceof ServerPlayer caster && target != caster && SpellTargets.isProtected(caster, target)) {
+            return;
+        }
+        boolean hurt = target.hurtServer(level, shard.damageSources().thrown(shard, shard.getOwner()), 2.0F + 2.0F * spellLevel);
+        if (hurt && target instanceof LivingEntity living) {
+            chill(shard.getOwner(), living, 80, 1, 40);
+            ModUtils.sound(level, target.position(), SoundEvents.PLAYER_HURT_FREEZE);
+        }
+    }
+
+    /** Slows a creature down and freezes it over, as powder snow does: shivering, and hurt unless it can't freeze. */
+    private static void chill(Entity caster, LivingEntity target, int slowTicks, int amplifier, int frozenTicks) {
+        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, slowTicks, amplifier), caster);
+        target.setTicksFrozen(Math.max(target.getTicksFrozen(), target.getTicksRequiredToFreeze() + frozenTicks));
+    }
+
+    /** Roots the creature the caster is aiming at, and what it rides. */
+    static boolean entangle(SpellContext c) {
+        ServerPlayer player = c.player();
+        double range = c.range(ENTANGLE_RANGE);
+        LivingEntity target = ModUtils.aimedAt(player, range, e -> !(e instanceof ArmorStand) && !SpellTargets.isProtected(player, e));
+        if (target == null) {
+            return fail(c, Reason.NO_TARGET, Mth.floor(range));
+        }
+        boolean rooted = false;
+        for (Entity entity = target; entity != null; entity = entity.getVehicle()) {
+            if (entity instanceof LivingEntity living && !SpellTargets.isProtected(player, living)) {
+                rooted |= living.addEffect(new MobEffectInstance(ModEffects.ENTANGLED, 100), player);
+            }
+        }
+        if (!rooted) {
+            return false;
+        }
+        c.level().sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.MANGROVE_ROOTS.defaultBlockState()),
+                target.getX(), target.getY() + 0.2D, target.getZ(), 40, target.getBbWidth() / 2.0D, 0.3D, target.getBbWidth() / 2.0D, 0.0D);
+        ModUtils.soundAt(c.level(), target, ROOTS_PLACE);
+        ModUtils.soundAt(c.level(), player, ROOTS_PLACE);
         return true;
     }
 
@@ -540,6 +760,11 @@ public final class Spells {
         return true;
     }
 
+    static boolean barkskin(SpellContext c) {
+        return selfEffect(c, MobEffects.RESISTANCE, 600, c.spellLevel() - 1,
+                new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OAK_LOG.defaultBlockState()), WOOD_PLACE);
+    }
+
     private static boolean selfEffect(SpellContext c, Holder<MobEffect> effect, int duration, int amplifier, ParticleOptions particle, net.minecraft.sounds.SoundEvent sound) {
         if (!canRenew(c, effect)) {
             return false;
@@ -638,16 +863,27 @@ public final class Spells {
         return true;
     }
 
+    /** Changes the weather to one of the two it isn't, at random, or to clear when the caster sneaks. */
     static boolean weatherAlteration(SpellContext c) {
         if (!c.level().dimensionType().hasSkyLight() || c.level().dimensionType().hasCeiling() || !ModUtils.isUnderOpenSky(c.player())) {
             return fail(c, Reason.NO_WEATHER);
         }
         ServerLevel overworld = c.level().getServer().overworld();
-        boolean heads = c.player().getRandom().nextBoolean();
+        // What the weather is turning into. ServerLevel#isRaining lags behind while the sky changes.
+        boolean raining = overworld.getServer().getWeatherData().isRaining();
+        boolean thundering = raining && overworld.getServer().getWeatherData().isThundering();
         Vec3 at = c.player().getEyePosition();
-        if (overworld.isThundering()) {
+        if (c.player().isShiftKeyDown()) {
+            if (!raining) {
+                return fail(c, Reason.ALREADY_CLEAR);
+            }
+            clear(overworld, c, at);
+            return true;
+        }
+        boolean heads = c.player().getRandom().nextBoolean();
+        if (thundering) {
             if (heads) clear(overworld, c, at); else rain(overworld, c, at);
-        } else if (overworld.isRaining()) {
+        } else if (raining) {
             if (heads) clear(overworld, c, at); else thunder(overworld, c, at);
         } else {
             if (heads) rain(overworld, c, at); else thunder(overworld, c, at);
@@ -690,6 +926,7 @@ public final class Spells {
         horse.finalizeSpawn(c.level(), c.level().getCurrentDifficultyAt(horse.blockPosition()), EntitySpawnReason.MOB_SUMMONED, null);
         horse.tameWithName(player);
         horse.setItemSlot(EquipmentSlot.SADDLE, new ItemStack(Items.SADDLE));
+        Summons.replaceHorse(player, horse);
         c.level().addFreshEntity(horse);
         ModUtils.particles(c.level(), ParticleTypes.SOUL, player.getX(), player.getY() + 1.0D, player.getZ());
         ModUtils.soundAt(c.level(), player, SoundEvents.SKELETON_HORSE_AMBIENT);
@@ -706,8 +943,7 @@ public final class Spells {
             return fail(c, Reason.NO_BLOCK, Mth.floor(c.range(TARGET_RANGE)));
         }
         BlockPos pos = hit.getBlockPos().relative(hit.getDirection());
-        EntityType<? extends Monster> type = Compat.NECROMANCY_MOBS.get(player.getRandom().nextInt(Compat.NECROMANCY_MOBS.size()));
-        Monster mob = type.create(c.level(), EntitySpawnReason.MOB_SUMMONED);
+        Mob mob = createUndead(c);
         if (mob == null) {
             return false;
         }
@@ -723,6 +959,22 @@ public final class Spells {
         ModUtils.particlesAtEyes(c.level(), ParticleTypes.SOUL, player);
         ModUtils.sound(c.level(), Vec3.atCenterOf(pos), SoundEvents.SOUL_ESCAPE);
         return true;
+    }
+
+    /**
+     * One of the {@link ModTags#NECROMANCY_MOBS}, picked at random. Data packs may list anything there, but only
+     * mobs that hunt with target goals can be turned friendly, so others are passed over.
+     */
+    private static Mob createUndead(SpellContext c) {
+        List<EntityType<?>> types = new ArrayList<>();
+        BuiltInRegistries.ENTITY_TYPE.getTagOrEmpty(ModTags.NECROMANCY_MOBS).forEach(type -> types.add(type.value()));
+        Collections.shuffle(types, new java.util.Random(c.player().getRandom().nextLong()));
+        for (EntityType<?> type : types) {
+            if (type.create(c.level(), EntitySpawnReason.MOB_SUMMONED) instanceof Mob mob && FriendlyMobs.usesTargetGoals(mob)) {
+                return mob;
+            }
+        }
+        return null;
     }
 
     static boolean summonVex(SpellContext c) {
@@ -860,6 +1112,10 @@ public final class Spells {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    private static SoundEvent blockSound(String name) {
+        return SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("block." + name));
+    }
 
     public static void markSpellEntity(Entity entity) {
         Balm.hooks().getPersistentData(entity).putBoolean(SPELL_ENTITY_TAG, true);

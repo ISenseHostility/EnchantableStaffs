@@ -1,5 +1,8 @@
 package isensehostility.enchantable_staffs.mixin;
 
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.Inject;
+import isensehostility.enchantable_staffs.registry.ModEffects;
 import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.entity.StaffHitTracker;
 import net.minecraft.world.entity.LivingEntity;
@@ -33,6 +36,14 @@ public abstract class LivingEntityMixin implements StaffHitTracker {
         }
         this.enchantableStaffs$envyDrainTick = now;
         return true;
+    }
+
+    /** Entangled: rooted to the ground. Versions with a jump strength attribute for everyone don't need this. */
+    @Inject(method = "jumpFromGround", at = @At("HEAD"), cancellable = true)
+    private void enchantableStaffs$rooted(CallbackInfo ci) {
+        if (((LivingEntity) (Object) this).hasEffect(ModEffects.ENTANGLED.get())) {
+            ci.cancel();
+        }
     }
 
     @ModifyVariable(method = "knockback(DDD)V", at = @At("HEAD"), argsOnly = true, ordinal = 0)

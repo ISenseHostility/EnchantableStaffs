@@ -5,6 +5,7 @@ import isensehostility.enchantable_staffs.command.StaffCommands;
 import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.event.ModEvents;
 import isensehostility.enchantable_staffs.network.ModNetworking;
+import isensehostility.enchantable_staffs.registry.ModBlocks;
 import isensehostility.enchantable_staffs.registry.ModEffects;
 import isensehostility.enchantable_staffs.registry.ModEnchantments;
 import isensehostility.enchantable_staffs.registry.ModItems;
@@ -36,6 +37,7 @@ public final class EnchantableStaffs {
         ModEffects.initialize(Balm.getRegistries());
         ModPotions.initialize(Balm.getRegistries());
         ModEnchantments.initialize(Balm.getRegistries());
+        ModBlocks.initialize(Balm.getBlocks());
         ModItems.initialize(Balm.getItems());
         ModRecipes.initialize(Balm.getRecipes());
         ModTriggers.initialize();

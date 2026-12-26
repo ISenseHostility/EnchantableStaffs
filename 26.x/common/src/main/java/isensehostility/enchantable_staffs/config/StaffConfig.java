@@ -37,7 +37,7 @@ public class StaffConfig {
     @Comment("Set a spell to false to remove it from enchanting tables, loot and trades, and stop it from being cast.")
     public Spells enabledSpells = new Spells();
 
-    @Comment("Summoned monsters and vexes (Necromancy and Summon Vex).")
+    @Comment("Summoned monsters, vexes and skeleton horses (Necromancy, Summon Vex and Summon Skeleton Horse).")
     public Summons summons = new Summons();
 
     @Comment("Elements Elemental Efficiency can pick from. It takes the element of the staff in your other hand, else of the staffs in your hotbar, and picks at random only without either. Valid values: nature, fire, ender, water, ice, lightning, pure, undead, summon")
@@ -48,11 +48,14 @@ public class StaffConfig {
         @Comment("Knockback multiplier for melee hits with a staff (1.0 = vanilla).")
         public double knockback = 2.0;
 
-        @Comment("Cooldown in ticks (20 ticks = 1 second) applied to every staff after a successful cast.")
+        @Comment("Cooldown in ticks (20 ticks = 1 second) applied to every staff and scroll after a successful cast.")
         public int cooldown = 30;
 
         @Comment("Whether destructive spells (Explosion, Fireball, Draconic Fireball, Wither Skull) can break blocks and start fires. They never do where the caster may not build, such as spawn protection or adventure mode.")
         public boolean spellsBreakBlocks = true;
+
+        @Comment("Whether scrolls can be cast by hand. That takes no charge, but uses the scroll up.")
+        @Synced public boolean castFromScrolls = true;
     }
 
     public static class ChargeCosts {
@@ -91,7 +94,7 @@ public class StaffConfig {
         @Comment("Charge cost of Ring of Fire.")
         @Synced public int ringOfFire = 150;
         @Comment("Charge cost of Heal.")
-        @Synced public int heal = 100;
+        @Synced public int heal = 50;
         @Comment("Charge cost of Greater Heal.")
         @Synced public int greaterHeal = 100;
         @Comment("Charge cost of Glow.")
@@ -128,6 +131,18 @@ public class StaffConfig {
         @Synced public int evokerFangs = 200;
         @Comment("Charge cost of Conversion.")
         @Synced public int conversion = 300;
+        @Comment("Charge cost of Frost Nova.")
+        @Synced public int frostNova = 150;
+        @Comment("Charge cost of Ice Shard.")
+        @Synced public int iceShard = 80;
+        @Comment("Charge cost of Ice Wall.")
+        @Synced public int iceWall = 120;
+        @Comment("Charge cost of Entangle.")
+        @Synced public int entangle = 120;
+        @Comment("Charge cost of Barkskin.")
+        @Synced public int barkskin = 300;
+        @Comment("Charge cost of Harvest.")
+        @Synced public int harvest = 100;
     }
 
     public static class Spells {
@@ -203,6 +218,18 @@ public class StaffConfig {
         @Synced public boolean evokerFangs = true;
         @Comment("Whether Conversion can be obtained and cast.")
         @Synced public boolean conversion = true;
+        @Comment("Whether Frost Nova can be obtained and cast.")
+        @Synced public boolean frostNova = true;
+        @Comment("Whether Ice Shard can be obtained and cast.")
+        @Synced public boolean iceShard = true;
+        @Comment("Whether Ice Wall can be obtained and cast.")
+        @Synced public boolean iceWall = true;
+        @Comment("Whether Entangle can be obtained and cast.")
+        @Synced public boolean entangle = true;
+        @Comment("Whether Barkskin can be obtained and cast.")
+        @Synced public boolean barkskin = true;
+        @Comment("Whether Harvest can be obtained and cast.")
+        @Synced public boolean harvest = true;
     }
 
     public static class Summons {
@@ -211,5 +238,8 @@ public class StaffConfig {
 
         @Comment("Whether summoned monsters and vexes follow the player who summoned them.")
         public boolean follow = true;
+
+        @Comment("Whether a player has one skeleton horse at a time: Summon Skeleton Horse sends the one they summoned before away.")
+        public boolean oneSkeletonHorse = true;
     }
 }
