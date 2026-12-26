@@ -10,7 +10,8 @@ def common = project(':common')
 evaluationDependsOn(':common')
 
 sourceSets {
-    // End-to-end session (./gradlew :neoforge:runE2eServer, then :neoforge:runE2eClient). Never part of the mod jar.
+    // End-to-end session (./gradlew :neoforge:runE2eServer, then :neoforge:runE2eClient) and smoke test
+    // (./gradlew :neoforge:runSmokeServer). Never part of the mod jar.
     e2e {
         java.srcDir common.file('src/e2e/java')
         compileClasspath += main.compileClasspath + main.output
@@ -53,12 +54,22 @@ neoForge {
             loadedMods = [mods."${mod_id}", mods.e2e]
             ideName = 'NeoForge E2E Server'
         }
+        // Casts every spell on a server without players and stops (see SmokeTest).
+        smokeServer {
+            server()
+            gameDirectory = project.file('build/smoke-server')
+            programArgument '--nogui'
+            systemProperty 'enchantable_staffs.smoke', 'true'
+            sourceSet = sourceSets.e2e
+            loadedMods = [mods."${mod_id}", mods.e2e]
+            ideName = 'NeoForge Smoke Test'
+        }
         e2eClient {
             client()
             gameDirectory = project.file('build/e2e-client')
             programArguments.addAll '--quickPlayMultiplayer', 'localhost:25565'
             systemProperty 'enchantable_staffs.e2e', 'true'
-            systemProperty 'enchantable_staffs.e2e.healCost', "${project.findProperty('e2eHealCost') ?: 100}"
+            systemProperty 'enchantable_staffs.e2e.healCost', "${project.findProperty('e2eHealCost') ?: 50}"
             sourceSet = sourceSets.e2e
             loadedMods = [mods."${mod_id}", mods.e2e]
             ideName = 'NeoForge E2E Client'
@@ -106,3 +117,5 @@ processResources {
         expand modProperties
     }
 }
+
+rootProject.ext.checkSmokeTest(tasks.matching { it.name == 'runSmokeServer' }, project.file('build/smoke-server'))

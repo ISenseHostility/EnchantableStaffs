@@ -5,6 +5,37 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.20.2' apply false
 }
 
+// The loaders' smoke test (common/src/e2e, SmokeTest): prepares the folder of the server it runs on, and fails
+// the build unless the server reported PASS. A server that crashed or never got that far leaves no report.
+ext.checkSmokeTest = { serverTasks, File folder ->
+    def result = new File(folder, 'smoke-result.txt')
+    serverTasks.configureEach {
+        doFirst {
+            folder.mkdirs()
+            result.delete()
+            new File(folder, 'world').deleteDir()
+            new File(folder, 'server.properties').text = '''\
+                level-type=minecraft\\:flat
+                level-name=world
+                online-mode=false
+                server-port=0
+                pause-when-empty-seconds=0
+                max-tick-time=-1
+            '''.stripIndent()
+        }
+        doLast {
+            def report = result.exists() ? result.text.trim() : 'the server crashed or stopped early, see its log'
+            if (new File(folder, 'eula.txt').with { it.exists() && it.text.contains('eula=false') }) {
+                report = "accept Minecraft's EULA in $folder/eula.txt first"
+            }
+            if (report != 'PASS') {
+                throw new GradleException("Smoke test failed: $report")
+            }
+            println 'Smoke test passed'
+        }
+    }
+}
+
 subprojects {
     apply plugin: 'java'
 

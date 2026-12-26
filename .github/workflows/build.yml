@@ -50,6 +50,21 @@ jobs:
       - name: Game tests (Fabric)
         run: ./gradlew :fabric:runGametest --stacktrace ${{ matrix.args }}
 
+      # NeoForge and Forge change Minecraft itself, so what works on Fabric can still crash there. These start
+      # a server that loads every class the mod changes and casts every spell.
+      - name: Smoke test (NeoForge)
+        if: matrix.minecraft != '1.20.1'
+        run: ./gradlew :neoforge:runSmokeServer --stacktrace ${{ matrix.args }}
+
+      # Forge's server only starts for someone who accepted Minecraft's EULA (https://aka.ms/MinecraftEULA). To
+      # accept it for this repository, add the Actions variable MINECRAFT_EULA with the value true.
+      - name: Smoke test (Forge)
+        if: vars.MINECRAFT_EULA == 'true' && contains(fromJSON('["1.20.1", "1.21.1", "26.1.1", "26.1.2"]'), matrix.minecraft)
+        run: |
+          mkdir -p forge/build/smoke-server
+          echo "eula=true" > forge/build/smoke-server/eula.txt
+          ./gradlew :forge:runServer -Psmoke --stacktrace ${{ matrix.args }}
+
       - uses: actions/upload-artifact@v4
         with:
           name: jars-${{ matrix.minecraft }}

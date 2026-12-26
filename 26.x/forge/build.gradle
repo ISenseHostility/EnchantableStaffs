@@ -7,8 +7,9 @@ base {
 }
 
 def common = project(':common')
-def e2eRun = project.hasProperty('e2e')
-def runDirs = [client: e2eRun ? 'build/e2e-client' : 'run', server: e2eRun ? 'build/e2e-server' : 'run-server']
+def smokeRun = project.hasProperty('smoke')
+def e2eRun = project.hasProperty('e2e') || smokeRun
+def runDirs = [client: e2eRun ? 'build/e2e-client' : 'run', server: smokeRun ? 'build/smoke-server' : e2eRun ? 'build/e2e-server' : 'run-server']
 evaluationDependsOn(':common')
 
 // The dev-run launcher asks for exactly Java 8 by default; run it on the build's Java instead.
@@ -17,7 +18,8 @@ fgtools.configure('slimelauncher') {
 }
 
 sourceSets {
-    // End-to-end session (./gradlew :forge:runServer -Pe2e, then :forge:runClient -Pe2e). Never part of the mod jar.
+    // End-to-end session (./gradlew :forge:runServer -Pe2e, then :forge:runClient -Pe2e) and smoke test
+    // (./gradlew :forge:runServer -Psmoke, see SmokeTest). Never part of the mod jar.
     e2e {
         java.srcDir common.file('src/e2e/java')
         compileClasspath += main.compileClasspath + main.output
@@ -39,14 +41,14 @@ minecraft {
             if (e2eRun) {
                 // ./gradlew :forge:runClient -Pe2e : joins localhost and runs the end-to-end session
                 systemProperty 'enchantable_staffs.e2e', 'true'
-                systemProperty 'enchantable_staffs.e2e.healCost', "${project.findProperty('e2eHealCost') ?: 100}"
+                systemProperty 'enchantable_staffs.e2e.healCost', "${project.findProperty('e2eHealCost') ?: 50}"
                 args '--quickPlayMultiplayer', 'localhost:25565'
             }
         }
         register('server') {
             args '--nogui'
             if (e2eRun) {
-                systemProperty 'enchantable_staffs.e2e', 'true'
+                systemProperty smokeRun ? 'enchantable_staffs.smoke' : 'enchantable_staffs.e2e', 'true'
             }
         }
     }
@@ -141,4 +143,8 @@ sourceSets.each {
 
 tasks.named('jar', Jar) {
     manifest.attributes('MixinConfigs': "${mod_id}.mixins.json,${mod_id}.brewing.mixins.json")
+}
+
+if (smokeRun) {
+    rootProject.ext.checkSmokeTest(tasks.matching { it.name == 'runServer' }, project.file(runDirs.server))
 }

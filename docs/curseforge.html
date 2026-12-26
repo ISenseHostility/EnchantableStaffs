@@ -7,10 +7,10 @@
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/features.png" alt="Features" width="860" /></p>
 <ul>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/staff.png" width="32" height="32" alt="" /> <b>6 staffs</b> from iron to plated netherite: better staffs raise your maximum charge, refill it faster and make spells cheaper.</li>
-<li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/book.png" width="32" height="32" alt="" /> <b>36 spells</b> as enchantments: fireballs, lightning, healing, warping, summons, spectral wings and more.</li>
+<li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/book.png" width="32" height="32" alt="" /> <b>42 spells</b> as enchantments: fireballs, lightning, ice walls, healing, warping, summons, spectral wings and more.</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/book.png" width="32" height="32" alt="" /> <b>4 staff enchantments</b>: Capacity, Attunement, Thrift and Reach.</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" alt="" /> <b>Charge magic</b>: every spell costs charge, which regenerates over time and shows on your HUD.</li>
-<li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/scroll.png" width="32" height="32" alt="" /> <b>Scrolls</b> carry a spell and put it on any staff in an anvil for a flat 10 levels.</li>
+<li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/scroll.png" width="32" height="32" alt="" /> <b>Scrolls</b> carry a spell: use one to cast it once without charge, or put it on any staff in an anvil for a flat 10 levels.</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gem.png" width="32" height="32" alt="" /> <b>Staff modifiers</b> from the smithing table that change how a staff gathers charge.</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/potion.png" width="32" height="32" alt="" /> <b>Charge potions</b> to raise, lower and refill your charge.</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" alt="" /> <b>Server config</b> for every cost and spell, synced to every player who joins.</li>
@@ -30,7 +30,7 @@
 </tbody></table>
 <p>The best staff anywhere in your inventory raises your maximum charge and regeneration (staffs don't add up: the best one counts). The spell cost reduction applies to the spells a staff casts. Repair staffs in an anvil with iron ingots (iron staffs), gold ingots (gold staffs) or netherite scrap (netherite staffs).</p>
 <ul>
-<li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/scroll.png" width="32" height="32" alt="" /> <b>Scroll</b>: 4 paper, 4 gold ingots and a Glowing Quill. Enchant it like a book.</li>
+<li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/scroll.png" width="32" height="32" alt="" /> <b>Scroll</b>: 4 paper, 4 gold ingots and a Glowing Quill. Enchant it like a book, then use it to cast its spell once without charge, or put the spell on a staff.</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/book.png" width="32" height="32" alt="" /> <b>Glowing Quill</b>: a feather and a glow ink sac.</li>
 </ul>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/spells.png" alt="Spells" width="860" /></p>
@@ -39,6 +39,7 @@
 <thead><tr><th>Spell</th><th>Max</th><th>Charge</th><th>Element</th><th>Effect</th></tr></thead>
 <tbody>
 <tr><td><b>Area Heal</b></td><td>I</td><td>300</td><td>Pure</td><td>Heals you and every creature within 15 blocks for 2 hearts, except hostile ones.</td></tr>
+<tr><td><b>Barkskin</b></td><td>II</td><td>300</td><td>Nature</td><td>Turns your skin to bark for 30 seconds: you take 20% less damage per level.</td></tr>
 <tr><td><b>Bite</b></td><td>I</td><td>100</td><td>Summon</td><td>Summons a single evoker fang on the block you are looking at, up to 50 blocks away.</td></tr>
 <tr><td><b>Cleansing</b></td><td>I</td><td>400</td><td>Pure</td><td>Removes all curses from the item in your off-hand.</td></tr>
 <tr><td><b>Conversion</b></td><td>I</td><td>300</td><td>Undead</td><td>Turns undead monsters within 30 blocks into allies.</td></tr>
@@ -49,17 +50,22 @@
 <tr><td><b>Draconic Fireball</b></td><td>II</td><td>120</td><td>Fire / Ender</td><td>Shoots a draconic fireball that leaves a pool of dragon&#x27;s breath where it lands.</td></tr>
 <tr><td><b>Dragon Breath</b></td><td>I</td><td>110</td><td>Ender</td><td>Breathes a line of dragon&#x27;s breath up to 12 blocks ahead.</td></tr>
 <tr><td><b>Elemental Efficiency</b></td><td>II</td><td>900</td><td>-</td><td>For 1 minute, spells of one element cost less charge: the element of the staff in your other hand, else of a staff in your hotbar, else a random one.</td></tr>
+<tr><td><b>Entangle</b></td><td>I</td><td>120</td><td>Nature</td><td>Roots the creature you are aiming at for 5 seconds, up to 30 blocks away. It can still attack.</td></tr>
 <tr><td><b>Evoker Fangs</b></td><td>I</td><td>200</td><td>Summon</td><td>Summons a line of evoker fangs toward the nearest creature within 10 blocks.</td></tr>
 <tr><td><b>Explosion</b></td><td>V</td><td>120</td><td>-</td><td>Casts a powerful explosion on the block you are looking at, up to 100 blocks away.</td></tr>
 <tr><td><b>Fireball</b></td><td>II</td><td>100</td><td>Fire</td><td>Shoots a fireball. Higher levels make a bigger explosion.</td></tr>
 <tr><td><b>Flame Breath</b></td><td>I</td><td>90</td><td>Fire</td><td>Breathes a line of flames up to 8 blocks ahead, setting creatures on fire.</td></tr>
 <tr><td><b>Freeze Breath</b></td><td>I</td><td>90</td><td>Ice</td><td>Breathes a line of freezing air up to 8 blocks ahead, slowing and freezing creatures.</td></tr>
+<tr><td><b>Frost Nova</b></td><td>I</td><td>150</td><td>Ice</td><td>Freezes and slows every creature within 6 blocks of you.</td></tr>
 <tr><td><b>Garden Growth</b></td><td>I</td><td>60</td><td>Nature</td><td>Works like magic bone meal on the block you are looking at.</td></tr>
 <tr><td><b>Gills</b></td><td>I</td><td>600</td><td>Water</td><td>Gives you gills for 30 seconds: you can breathe underwater, but not on land.</td></tr>
 <tr><td><b>Glow</b></td><td>I</td><td>80</td><td>Pure</td><td>Makes every creature within 30 blocks, except you, glow for 10 seconds.</td></tr>
 <tr><td><b>Greater Heal</b></td><td>I</td><td>100</td><td>Pure</td><td>Heals you for 3 hearts.</td></tr>
-<tr><td><b>Heal</b></td><td>II</td><td>100</td><td>Pure</td><td>Heals you for 1 heart per level.</td></tr>
+<tr><td><b>Harvest</b></td><td>I</td><td>100</td><td>Nature</td><td>Harvests ripe crops within 5 blocks and plants them again.</td></tr>
+<tr><td><b>Heal</b></td><td>II</td><td>50</td><td>Pure</td><td>Heals you for 1 heart per level.</td></tr>
 <tr><td><b>Healing Ray</b></td><td>I</td><td>120</td><td>Pure</td><td>Heals every creature in a line up to 12 blocks ahead for 2 hearts, except hostile ones.</td></tr>
+<tr><td><b>Ice Shard</b></td><td>III</td><td>80</td><td>Ice</td><td>Hurls a shard of ice that hurts, slows and freezes what it hits. Higher levels hurt more.</td></tr>
+<tr><td><b>Ice Wall</b></td><td>I</td><td>120</td><td>Ice</td><td>Raises a wall of ice on the block you are looking at, up to 50 blocks away. It melts after 10 seconds.</td></tr>
 <tr><td><b>Lightning Bolt</b></td><td>I</td><td>100</td><td>Lightning</td><td>Calls down a lightning bolt on the block you are looking at, up to 100 blocks away.</td></tr>
 <tr><td><b>Lightning Circle</b></td><td>I</td><td>200</td><td>Lightning</td><td>Calls down a circle of lightning bolts around you.</td></tr>
 <tr><td><b>Magical Strengthening</b></td><td>IV</td><td>900</td><td>-</td><td>Enchants the weapon in your off-hand with Magical Strengthening for 30 seconds.</td></tr>
@@ -67,15 +73,15 @@
 <tr><td><b>Ring of Fangs</b></td><td>I</td><td>200</td><td>Summon</td><td>Summons a ring of evoker fangs around you.</td></tr>
 <tr><td><b>Ring of Fire</b></td><td>I</td><td>150</td><td>Fire</td><td>Lights a ring of fire around you.</td></tr>
 <tr><td><b>Spectral Wings</b></td><td>I</td><td>1000</td><td>Ender</td><td>Grants you temporary spectral wings for 40 seconds. The last 5 seconds are counted down, you float down if they vanish in mid-air, and your chestplate is returned.</td></tr>
-<tr><td><b>Summon Skeleton Horse</b></td><td>I</td><td>80</td><td>Summon / Undead</td><td>Summons a tamed skeleton horse with a saddle.</td></tr>
+<tr><td><b>Summon Skeleton Horse</b></td><td>I</td><td>80</td><td>Summon / Undead</td><td>Summons a tamed skeleton horse with a saddle. The one you summoned before leaves.</td></tr>
 <tr><td><b>Summon Vex</b></td><td>I</td><td>200</td><td>Summon</td><td>Summons a friendly vex that attacks monsters other than creepers and follows you. It fades after 30 to 120 seconds, like an evoker&#39;s.</td></tr>
 <tr><td><b>Teleport</b></td><td>I</td><td>200</td><td>Ender</td><td>Teleports you to the block you are looking at, up to 100 blocks away.</td></tr>
 <tr><td><b>Turn Undead</b></td><td>III</td><td>120</td><td>Pure</td><td>Hurts all undead in a 5 block radius around the spot you are looking at, up to 50 blocks away.</td></tr>
 <tr><td><b>Warp</b></td><td>I</td><td>300</td><td>Ender</td><td>Sneak and use to set a warp point, for free. Use again to return to it, as long as you are in the same dimension. The tooltip shows where it is.</td></tr>
-<tr><td><b>Weather Alteration</b></td><td>I</td><td>100</td><td>Water / Lightning / Fire</td><td>Changes the weather from what it is now to clear, rain or thunder. Only works under the open sky of the Overworld.</td></tr>
+<tr><td><b>Weather Alteration</b></td><td>I</td><td>100</td><td>Water / Lightning / Fire</td><td>Changes the weather from what it is now to clear, rain or thunder. Sneak for clear weather. Only works under the open sky of the Overworld.</td></tr>
 <tr><td><b>Wither Skull</b></td><td>I</td><td>150</td><td>Undead</td><td>Shoots a wither skull. Sneak to shoot a dangerous blue skull.</td></tr>
 </tbody></table>
-<p>Gills, Critical and Elemental Efficiency can be cast again in their last 10 seconds to renew them. Summons from Necromancy and Summon Vex follow you and teleport to catch up when they fall far behind. Each player can have 8 around them: summoning more sends the oldest away.</p>
+<p>Gills, Critical and Elemental Efficiency can be cast again in their last 10 seconds to renew them. Summons from Necromancy and Summon Vex follow you and teleport to catch up when they fall far behind. Each player can have 8 around them: summoning more sends the oldest away. Summon Skeleton Horse replaces the horse you summoned before.</p>
 <p><b>Staff enchantments</b> go on staffs (not scrolls) next to the spell, up to level III, and come from the same places as other enchantments: enchanting tables, enchanted books and the anvil.</p>
 <table style="width: 100%; border-collapse: collapse;" border="1" cellpadding="6">
 <thead><tr><th>Enchantment</th><th>Max</th><th>Effect</th></tr></thead>
@@ -99,8 +105,8 @@
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/charge.png" alt="Charge" width="860" /></p>
 <ul>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" alt="" /> You start with <b>200 maximum charge</b> and regain <b>1 charge per tick</b> (20 per second). Better staffs and Capacity raise the maximum: a Plated Netherite Staff with Capacity III gives 1000, enough for every spell.</li>
-<li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" alt="" /> Your charge is shown above the hotbar while you hold a staff, and the bar marks what its spell costs. While Elemental Efficiency lasts, it also shows which element is cheaper.</li>
-<li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" alt="" /> After a cast, all your staffs share a short cooldown.</li>
+<li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" alt="" /> Your charge is shown above the hotbar while you hold a staff (or whenever it isn't full, or always: see the client config), and the bar marks what its spell costs. While Elemental Efficiency lasts, it also shows which element is cheaper.</li>
+<li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" alt="" /> After a cast, all your staffs and scrolls share a short cooldown. In creative mode, casting is free.</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" alt="" /> <b>Elemental Efficiency</b> makes spells of one element 15% cheaper per level for a minute, on top of what the staff takes off.</li>
 </ul>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/potions.png" alt="Potions" width="860" /></p>
@@ -120,9 +126,9 @@
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" alt="" /> The charge cost of every spell</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" alt="" /> Switch any spell off: it leaves enchanting tables, loot and trades and can no longer be cast</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" alt="" /> Whether destructive spells can break blocks</li>
-<li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" alt="" /> Which elements Elemental Efficiency can pick, how many summons each player can have and whether they follow you</li>
+<li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" alt="" /> Whether scrolls can be cast, which elements Elemental Efficiency can pick, how many summons each player can have and whether they follow you</li>
 </ul>
-<p>Each player also has <code>config/enchantable_staffs-client.toml</code> for the charge HUD: where it goes (above the hotbar, which moves up for extra hearts, or a corner of the screen), an offset, whether the bar marks the spell cost, and whether it shows the element Elemental Efficiency picked.</p>
+<p>Each player also has <code>config/enchantable_staffs-client.toml</code> for the charge HUD: when it shows (while you hold a staff, whenever your charge isn't full, or always), where it goes (above the hotbar, which moves up for extra hearts, or a corner of the screen), an offset, whether the bar marks the spell cost, and whether it shows the element Elemental Efficiency picked.</p>
 <p>Operators (permission level 2) can read and change charge with <code>/staffs charge get [player]</code>, <code>/staffs charge set &lt;players&gt; &lt;amount&gt;</code> and <code>/staffs charge add &lt;players&gt; &lt;amount&gt;</code>.</p>
 <p><b>Datapacks</b> can set what the Greed modifier takes, so modded ores and ingots can be fed too. Add a file to <code>data/&lt;namespace&gt;/enchantable_staffs/greed_values/</code>; keys starting with <code>#</code> are item tags, and when several entries match an item the highest counts. The defaults are in <code>data/enchantable_staffs/enchantable_staffs/greed_values/vanilla.json</code>, and a datapack file at that path replaces them.</p>
 <pre><code>{
@@ -131,6 +137,7 @@
     "#c:ingots/silver": 30
   }
 }</code></pre>
+<p>The <code>enchantable_staffs:necromancy_mobs</code> entity type tag lists the creatures Necromancy can raise.</p>
 <p>Advancements can use the <code>enchantable_staffs:cast_spell</code> trigger. Its conditions are all optional: <code>spell</code> (a spell id, a list of them or a <code>#tag</code>), <code>element</code> (such as <code>fire</code> or <code>ice</code>), <code>cost</code> (the charge the cast took: a number, or a range like <code>{"min": 800}</code>) and <code>item</code> (an item predicate for the staff).</p>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/headers/compatibility.png" alt="Compatibility" width="860" /></p>
 <table style="width: 100%; border-collapse: collapse;" border="1" cellpadding="6">

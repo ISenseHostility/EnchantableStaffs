@@ -160,6 +160,9 @@ public final class ChargeManager {
     }
 
     public static void sync(ServerPlayer player, boolean force) {
+        if (Balm.hooks().isFakePlayer(player)) {
+            return; // machines of other mods have no client, and sending to them can crash
+        }
         int charge = getCharge(player);
         int max = getMaxCharge(player);
         Element element = getEfficientElement(player);

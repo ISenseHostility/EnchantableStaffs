@@ -2,6 +2,33 @@
 
 The publish workflow uses the section whose heading matches `mod_version` as the release notes.
 
+## 3.6.0
+
+Scrolls you can cast, and six new Ice and Nature spells, for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1.
+
+### New
+- **Cast from scrolls**: use a scroll to cast its spell once. It takes no charge and uses up the scroll, but shares the cooldown of your staffs. A spell that fizzles doesn't use up the scroll. Warp scrolls take a warp point like a staff does. `castFromScrolls` in the `staff` config section turns this off.
+- Six new spells:
+  - **Frost Nova** (Ice, 150 charge): freezes and slows every creature within 6 blocks of you.
+  - **Ice Shard** (Ice, 80, up to level III): hurls a fast shard of ice that hurts, slows and freezes what it hits.
+  - **Ice Wall** (Ice, 120): raises a wall of ice, 5 blocks wide and 3 high, that melts after 10 seconds and leaves no water.
+  - **Entangle** (Nature, 120): roots the creature you are aiming at for 5 seconds, up to 30 blocks away.
+  - **Barkskin** (Nature, 300, up to level II): 20% less damage per level for 30 seconds.
+  - **Harvest** (Nature, 100): harvests the ripe crops within 5 blocks and plants them again.
+- Frost Nova, Ice Shard and Entangle spare your pets and summons, and players your team or the server protects from you.
+- The charge bar can also show whenever your charge isn't full, or always: `visibility` in the client config.
+- Datapacks can choose what Necromancy raises, with the `enchantable_staffs:necromancy_mobs` entity type tag.
+
+### Changes
+- Heal costs 50 charge instead of 100. Existing config files keep the cost they have: set `heal` to 50 yourself if you want the new one.
+- Weather Alteration: sneak for clear weather.
+- Summon Skeleton Horse sends the horse you summoned before away, and drops its lead and armor. Horses from before 3.6.0 always stay. `oneSkeletonHorse` in the `summons` config section turns this off.
+- Casting is free in creative mode.
+
+### Fixes
+- NeoForge 1.21.1: a staff used by a machine from another mod instead of a player could crash the server.
+- Weather Alteration could pick the wrong weather when cast again right after a change, because the sky takes a moment to catch up.
+
 ## 3.5.0
 
 Recipe viewers, safer spells and a better deal for Gluttony and Greed, for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1.

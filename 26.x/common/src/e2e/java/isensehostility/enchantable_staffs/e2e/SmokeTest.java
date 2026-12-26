@@ -1,0 +1,215 @@
+package isensehostility.enchantable_staffs.e2e;
+
+import isensehostility.enchantable_staffs.EnchantableStaffs;
+import isensehostility.enchantable_staffs.charge.ChargeManager;
+import isensehostility.enchantable_staffs.compat.Compat;
+import isensehostility.enchantable_staffs.entity.FriendlyMobs;
+import isensehostility.enchantable_staffs.registry.ModBlocks;
+import isensehostility.enchantable_staffs.registry.ModEnchantments;
+import isensehostility.enchantable_staffs.registry.ModItems;
+import isensehostility.enchantable_staffs.spell.SpellContext;
+import isensehostility.enchantable_staffs.spell.SpellType;
+import isensehostility.enchantable_staffs.spell.Spells;
+import net.blay09.mods.balm.Balmstrap;
+import net.blay09.mods.balm.platform.event.callback.ServerTickCallback;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.phys.AABB;
+import org.spongepowered.asm.mixin.MixinEnvironment;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+
+/**
+ * What the Fabric game tests can't see: whether the mod works with the changes NeoForge and Forge make to
+ * Minecraft. A dedicated server without players loads every class the mixins of all mods target, casts every
+ * spell with the loader's fake player, gives projectiles, fangs and walls time to do their thing, and stops.
+ * Enabled with -Denchantable_staffs.smoke=true; writes PASS or what went wrong to {@value #RESULT} in the
+ * server's folder. A server that crashed or never got there leaves no file. Never shipped.
+ */
+public final class SmokeTest {
+    public static final String RESULT = "smoke-result.txt";
+    /** Ticks between casts, and after the last one: ice walls take the longest, up to 210 ticks. */
+    private static final int INTERVAL = 8;
+    private static final int SETTLE = 230;
+    private static final BlockPos CENTER = new BlockPos(8, 100, 8);
+
+    private static final List<String> FAILURES = new ArrayList<>();
+    private static int ticks;
+
+    private SmokeTest() {
+    }
+
+    /** @param fakePlayers the loader's fake player for a level */
+    public static void init(Function<ServerLevel, ? extends ServerPlayer> fakePlayers) {
+        if (Boolean.getBoolean("enchantable_staffs.smoke")) {
+            Balmstrap.onRuntimeAvailable(() -> ServerTickCallback.AFTER.register(server -> tick(server, fakePlayers)));
+        }
+    }
+
+    private static void tick(MinecraftServer server, Function<ServerLevel, ? extends ServerPlayer> fakePlayers) {
+        ServerLevel level = server.overworld();
+        List<SpellType> spells = spells();
+        int tick = ticks++;
+        if (tick == 0) {
+            attempt("loading mixin targets", () -> MixinEnvironment.getCurrentEnvironment().audit());
+            server.setDifficulty(Difficulty.EASY, true);
+            for (int x = -1; x <= 1; x++) {
+                for (int z = -1; z <= 1; z++) {
+                    level.setChunkForced(x, z, true); // without players, nothing ticks otherwise
+                }
+            }
+        } else if (tick % INTERVAL == 0 && tick / INTERVAL <= spells.size()) {
+            SpellType type = spells.get(tick / INTERVAL - 1);
+            attempt("casting " + type.getId(), () -> cast(level, fakePlayers.apply(level), type));
+        } else if (tick == INTERVAL * (spells.size() + 1)) {
+            attempt("casting from a staff and a scroll", () -> useItems(level, fakePlayers.apply(level)));
+        } else if (tick == INTERVAL * (spells.size() + 1) + SETTLE) {
+            check(count(level, ModBlocks.CONJURED_ICE.asBlock()) == 0, "the ice wall did not melt");
+            finish(server);
+        }
+    }
+
+    /** Ice Wall comes last: its wall would stand in the way of the others. */
+    private static List<SpellType> spells() {
+        List<SpellType> spells = new ArrayList<>(List.of(SpellType.values()));
+        spells.remove(SpellType.ICE_WALL);
+        spells.add(SpellType.ICE_WALL);
+        return spells;
+    }
+
+    /** Casts a spell in the conditions it needs, with a zombie two blocks ahead. */
+    private static void cast(ServerLevel level, ServerPlayer player, SpellType type) {
+        reset(level, player);
+        Zombie zombie = Compat.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+        zombie.snapTo(CENTER.getX() + 0.5D, CENTER.getY(), CENTER.getZ() + 2.5D, 180.0F, 0.0F);
+        level.addFreshEntity(zombie);
+
+        ItemStack staff = enchanted(level, ModItems.PLATED_NETHERITE_STAFF.asItem().getDefaultInstance(), type);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        switch (type) {
+            case CURE_ILLNESS -> player.addEffect(new MobEffectInstance(MobEffects.POISON, 200));
+            case CLEANSING -> {
+                ItemStack cursed = new ItemStack(Items.IRON_SWORD);
+                cursed.enchant(ModEnchantments.holder(level.registryAccess(), Enchantments.VANISHING_CURSE), 1);
+                player.setItemInHand(InteractionHand.OFF_HAND, cursed);
+            }
+            case MAGICAL_STRENGTHENING -> player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.DIAMOND_SWORD));
+            case FLAME_BREATH, FREEZE_BREATH, DRAGON_BREATH, ENTANGLE, ICE_SHARD, FIREBALL, DRACONIC_FIREBALL, WITHER_SKULL -> player.setXRot(10.0F);
+            case HEALING_RAY, AREA_HEAL -> { // someone to heal: a fake player is in no level, so nobody finds them
+                player.setXRot(10.0F);
+                FriendlyMobs.makeFriendly(zombie);
+                zombie.setHealth(10.0F);
+            }
+            case HARVEST -> {
+                level.setBlockAndUpdate(CENTER.offset(-2, -1, 0), Blocks.FARMLAND.defaultBlockState());
+                level.setBlockAndUpdate(CENTER.offset(-2, 0, 0), Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, CropBlock.MAX_AGE));
+            }
+            case WARP -> Spells.setWarpPoint(player, staff);
+            default -> {
+            }
+        }
+        check(type.getSpell().cast(new SpellContext(level, player, staff, InteractionHand.MAIN_HAND, type.getMaxLevel())), type.getId() + " fizzled");
+    }
+
+    /** The way players cast, through the items. */
+    private static void useItems(ServerLevel level, ServerPlayer player) {
+        reset(level, player);
+        ItemStack staff = enchanted(level, ModItems.IRON_STAFF.asItem().getDefaultInstance(), SpellType.HEAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        int max = ChargeManager.getMaxCharge(player);
+        int cost = ChargeManager.getSpellCost(player, staff, SpellType.HEAL);
+        ChargeManager.setCharge(player, max);
+        check(staff.use(level, player, InteractionHand.MAIN_HAND).consumesAction(), "casting from a staff failed");
+        check(ChargeManager.getCharge(player) == max - cost, "the staff took " + (max - ChargeManager.getCharge(player)) + " charge instead of " + cost);
+
+        player.setHealth(10.0F);
+        ItemStack scrolls = enchanted(level, ModItems.SCROLL.asItem().getDefaultInstance(), SpellType.HEAL);
+        scrolls.setCount(3);
+        player.setItemInHand(InteractionHand.MAIN_HAND, scrolls);
+        check(scrolls.use(level, player, InteractionHand.MAIN_HAND).consumesAction(), "casting from a scroll failed");
+        check(scrolls.getCount() == 2, "the scroll was not used up");
+    }
+
+    private static void reset(ServerLevel level, ServerPlayer player) {
+        for (BlockPos pos : BlockPos.betweenClosed(CENTER.offset(-7, -1, -7), CENTER.offset(7, 6, 7))) {
+            Block block = pos.getY() < CENTER.getY() ? Blocks.GRASS_BLOCK : Blocks.AIR;
+            if (!level.getBlockState(pos).is(block) && !level.getBlockState(pos).is(ModBlocks.CONJURED_ICE.asBlock())) { // the ice melts by itself
+                level.setBlockAndUpdate(pos, block.defaultBlockState());
+            }
+        }
+        player.removeAllEffects();
+        player.getInventory().clearContent();
+        player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        player.snapTo(CENTER.getX() + 0.5D, CENTER.getY(), CENTER.getZ() + 0.5D, 0.0F, 60.0F);
+        player.setYHeadRot(0.0F);
+        player.setHealth(10.0F);
+        for (Entity entity : level.getEntities(player, new AABB(CENTER).inflate(40.0D), e -> e instanceof net.minecraft.world.entity.Mob)) {
+            entity.discard();
+        }
+    }
+
+    private static ItemStack enchanted(ServerLevel level, ItemStack stack, SpellType type) {
+        stack.enchant(ModEnchantments.holder(level.registryAccess(), type.getKey()), type.getMaxLevel());
+        return stack;
+    }
+
+    private static int count(ServerLevel level, Block block) {
+        int count = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(CENTER.offset(-7, -1, -7), CENTER.offset(7, 6, 7))) {
+            if (level.getBlockState(pos).is(block)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static void check(boolean condition, String failure) {
+        if (!condition) {
+            EnchantableStaffs.LOGGER.error("Smoke test: {}", failure);
+            FAILURES.add(failure);
+        }
+    }
+
+    /** Also catches errors: a mixin that doesn't fit throws one when its target loads. */
+    private static void attempt(String what, Runnable action) {
+        try {
+            action.run();
+        } catch (Throwable t) {
+            EnchantableStaffs.LOGGER.error("Smoke test: {} failed", what, t);
+            FAILURES.add(what + " failed: " + t);
+        }
+    }
+
+    private static void finish(MinecraftServer server) {
+        String result = FAILURES.isEmpty() ? "PASS" : String.join("\n", FAILURES);
+        EnchantableStaffs.LOGGER.info("Smoke test result: {}", result);
+        try {
+            Files.writeString(Path.of(RESULT), result + "\n");
+        } catch (IOException e) {
+            EnchantableStaffs.LOGGER.error("Could not write {}", RESULT, e);
+        }
+        server.halt(false);
+    }
+}

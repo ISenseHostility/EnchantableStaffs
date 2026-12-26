@@ -61,7 +61,7 @@ loom {
             client()
             configName = 'Fabric E2E Client'
             vmArg '-Denchantable_staffs.e2e=true'
-            vmArg "-Denchantable_staffs.e2e.healCost=${project.findProperty('e2eHealCost') ?: 100}"
+            vmArg "-Denchantable_staffs.e2e.healCost=${project.findProperty('e2eHealCost') ?: 50}"
             programArgs '--quickPlayMultiplayer', 'localhost:25565'
             runDir 'build/e2e-client'
             source sourceSets.gametest
