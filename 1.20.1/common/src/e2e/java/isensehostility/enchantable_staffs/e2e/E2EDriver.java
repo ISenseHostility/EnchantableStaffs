@@ -45,7 +45,7 @@ public final class E2EDriver {
         ItemStack fireball = new ItemStack(ModItems.PLATED_NETHERITE_STAFF.get());
         fireball.enchant(ModEnchantments.get(SpellType.FIREBALL), 3);
         ItemStack scroll = new ItemStack(ModItems.SCROLL.get());
-        scroll.enchant(ModEnchantments.get(SpellType.LIGHTNING_BOLT), 1);
+        scroll.enchant(ModEnchantments.get(SpellType.BARKSKIN), 1);
         ItemStack cold = new ItemStack(ModItems.IRON_STAFF.get());
         StaffModifier.set(cold, StaffModifier.COLD_AFFINITY);
 

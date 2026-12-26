@@ -45,6 +45,7 @@ import isensehostility.enchantable_staffs.spell.SpectralWings;
 import isensehostility.enchantable_staffs.spell.SpellContext;
 import isensehostility.enchantable_staffs.spell.SpellEnchantment;
 import isensehostility.enchantable_staffs.spell.SpellFeedback;
+import isensehostility.enchantable_staffs.spell.SpellTargets;
 import isensehostility.enchantable_staffs.spell.SpellType;
 import isensehostility.enchantable_staffs.spell.StaffModifier;
 import net.blay09.mods.balm.api.Balm;
@@ -682,6 +683,10 @@ public class StaffGameTests implements FabricGameTest {
             check(!wolf.hasEffect(MobEffects.WITHER), type.getId() + " must not wither the pet");
             enemy.discard();
         });
+
+        // The caster can have died and respawned by the time a projectile lands.
+        ServerPlayer respawned = new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(), player.getGameProfile());
+        check(SpellTargets.isProtected(respawned, wolf), "a pet must still count as the caster's after a respawn");
 
         // Only spells do: anyone else's explosion hurts them as always.
         helper.getLevel().explode(null, wolf.getX(), wolf.getY(), wolf.getZ(), 1.0F, Level.ExplosionInteraction.NONE);

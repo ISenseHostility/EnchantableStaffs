@@ -47,7 +47,7 @@ public final class E2EClientDriver {
         switch (ticks) {
             case 120 -> {
                 check(ClientHooks.getMaxCharge() > 0, "charge synced on join (" + ClientHooks.getCharge() + "/" + ClientHooks.getMaxCharge() + ")");
-                check(SpellType.HEAL.getBaseChargeCost() == Integer.getInteger("enchantable_staffs.e2e.healCost", 100),
+                check(SpellType.HEAL.getBaseChargeCost() == Integer.getInteger("enchantable_staffs.e2e.healCost", 50),
                         "server config synced (heal cost " + SpellType.HEAL.getBaseChargeCost() + ")");
                 screenshot(mc, "e2e-1-hud");
                 chargeBeforeCast = ClientHooks.getCharge();
@@ -81,6 +81,15 @@ public final class E2EClientDriver {
             case 195 -> {
                 xdotool("keyup shift");
                 mc.setScreen(null);
+                mc.player.getInventory().selected = 2;
+            }
+            case 260 -> { // full charge again, and the cooldown is over
+                chargeBeforeCast = ClientHooks.getCharge();
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+            }
+            case 280 -> {
+                check(mc.player.getMainHandItem().isEmpty(), "casting from the scroll used it up");
+                check(ClientHooks.getCharge() >= chargeBeforeCast, "the scroll took no charge (" + chargeBeforeCast + " -> " + ClientHooks.getCharge() + ")");
                 finish(mc);
             }
             default -> {

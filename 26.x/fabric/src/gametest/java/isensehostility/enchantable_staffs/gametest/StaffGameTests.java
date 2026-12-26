@@ -937,6 +937,10 @@ public class StaffGameTests {
             enemy.discard();
         });
 
+        // The caster can have died and respawned by the time a projectile lands.
+        ServerPlayer respawned = new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(), player.getGameProfile(), player.clientInformation());
+        check(SpellTargets.isProtected(respawned, wolf), "a pet must still count as the caster's after a respawn");
+
         // Only spells do: anyone else's explosion hurts them as always.
         helper.getLevel().explode(null, wolf.getX(), wolf.getY(), wolf.getZ(), 1.0F, Level.ExplosionInteraction.NONE);
         check(wolf.getHealth() < wolf.getMaxHealth(), "an explosion that is no spell should hurt the pet");

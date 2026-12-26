@@ -33,7 +33,8 @@ public final class SpellTargets {
         if (caster.isAlliedTo(target) || target.isAlliedTo(caster)) {
             return true;
         }
-        if (target instanceof OwnableEntity ownable && ownable.getOwner() == caster) {
+        // By id: the caster is a new entity after a respawn, and getOwner() only finds those in the same level.
+        if (target instanceof OwnableEntity ownable && caster.getUUID().equals(ownable.getOwnerUUID())) {
             return true;
         }
         return FriendlyMobs.isFriendly(target);

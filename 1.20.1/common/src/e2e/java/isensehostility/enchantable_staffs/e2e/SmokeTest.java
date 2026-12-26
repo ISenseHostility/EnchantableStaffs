@@ -7,6 +7,7 @@ import isensehostility.enchantable_staffs.registry.ModBlocks;
 import isensehostility.enchantable_staffs.registry.ModEnchantments;
 import isensehostility.enchantable_staffs.registry.ModItems;
 import isensehostility.enchantable_staffs.spell.SpellContext;
+import isensehostility.enchantable_staffs.spell.SpellExplosions;
 import isensehostility.enchantable_staffs.spell.SpellType;
 import isensehostility.enchantable_staffs.spell.Spells;
 import net.blay09.mods.balm.api.Balm;
@@ -23,6 +24,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -90,6 +92,7 @@ public final class SmokeTest {
             attempt("casting " + type.getId(), () -> cast(level, fakePlayers.apply(level), type));
         } else if (tick == INTERVAL * (spells.size() + 1)) {
             attempt("casting from a staff and a scroll", () -> useItems(level, fakePlayers.apply(level)));
+            attempt("a spell explosion", () -> explode(level, fakePlayers.apply(level)));
         } else if (tick == INTERVAL * (spells.size() + 1) + SETTLE) {
             check(count(level, ModBlocks.CONJURED_ICE.get()) == 0, "the ice wall did not melt");
             finish(server);
@@ -107,10 +110,7 @@ public final class SmokeTest {
     /** Casts a spell in the conditions it needs, with a zombie two blocks ahead. */
     private static void cast(ServerLevel level, ServerPlayer player, SpellType type) {
         reset(level, player);
-        Zombie zombie = EntityType.ZOMBIE.create(level);
-        zombie.moveTo(CENTER.getX() + 0.5D, CENTER.getY(), CENTER.getZ() + 2.5D, 180.0F, 0.0F);
-        level.addFreshEntity(zombie);
-
+        Zombie zombie = zombie(level, 0.0D);
         ItemStack staff = enchanted(level, ModItems.PLATED_NETHERITE_STAFF.get().getDefaultInstance(), type);
         player.setItemInHand(InteractionHand.MAIN_HAND, staff);
         switch (type) {
@@ -157,6 +157,25 @@ public final class SmokeTest {
         check(scrolls.getCount() == 2, "the scroll was not used up");
     }
 
+    /** A spell explosion between a summon and a monster: only the monster gets hurt. */
+    private static void explode(ServerLevel level, ServerPlayer player) {
+        reset(level, player);
+        Zombie summon = zombie(level, -1.5D);
+        FriendlyMobs.makeFriendly(summon);
+        Zombie monster = zombie(level, 1.5D);
+        SpellExplosions.explode(player, () -> level.explode(player, CENTER.getX() + 0.5D, CENTER.getY() + 1.0D, CENTER.getZ() + 2.5D, 1.5F, Level.ExplosionInteraction.NONE));
+        check(summon.getHealth() == summon.getMaxHealth(), "a spell explosion hurt the caster's summon");
+        check(monster.getHealth() < monster.getMaxHealth(), "a spell explosion hurt nobody");
+    }
+
+    /** A zombie two blocks ahead of the caster and {@code x} to the side. */
+    private static Zombie zombie(ServerLevel level, double x) {
+        Zombie zombie = EntityType.ZOMBIE.create(level);
+        zombie.moveTo(CENTER.getX() + 0.5D + x, CENTER.getY(), CENTER.getZ() + 2.5D, 180.0F, 0.0F);
+        level.addFreshEntity(zombie);
+        return zombie;
+    }
+
     private static void reset(ServerLevel level, ServerPlayer player) {
         for (BlockPos pos : BlockPos.betweenClosed(CENTER.offset(-7, -1, -7), CENTER.offset(7, 6, 7))) {
             Block block = pos.getY() < CENTER.getY() ? Blocks.GRASS_BLOCK : Blocks.AIR;
@@ -171,7 +190,7 @@ public final class SmokeTest {
         player.moveTo(CENTER.getX() + 0.5D, CENTER.getY(), CENTER.getZ() + 0.5D, 0.0F, 60.0F);
         player.setYHeadRot(0.0F);
         player.setHealth(10.0F);
-        for (Entity entity : level.getEntities(player, new AABB(CENTER).inflate(40.0D), e -> e instanceof net.minecraft.world.entity.Mob)) {
+        for (Entity entity : level.getEntities(player, new AABB(CENTER).inflate(40.0D), e -> e instanceof Mob)) {
             entity.discard();
         }
     }

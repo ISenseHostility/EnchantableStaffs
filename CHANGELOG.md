@@ -27,6 +27,7 @@ Scrolls you can cast, and six new Ice and Nature spells, for every version: 1.20
 
 ### Fixes
 - NeoForge 1.21.1: a staff used by a machine from another mod instead of a player could crash the server.
+- A Fireball or other projectile that lands after you died and respawned spares your pets too.
 - Weather Alteration could pick the wrong weather when cast again right after a change, because the sky takes a moment to catch up.
 
 ## 3.5.0
