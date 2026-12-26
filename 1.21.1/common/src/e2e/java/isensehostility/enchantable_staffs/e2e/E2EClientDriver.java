@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -45,6 +46,7 @@ public final class E2EClientDriver {
         }
         ticks++;
         switch (ticks) {
+            case 100 -> mc.player.getInventory().selected = 0; // the server remembers the slot of the last session
             case 120 -> {
                 check(ClientHooks.getMaxCharge() > 0, "charge synced on join (" + ClientHooks.getCharge() + "/" + ClientHooks.getMaxCharge() + ")");
                 check(SpellType.HEAL.getBaseChargeCost() == Integer.getInteger("enchantable_staffs.e2e.healCost", 50),
@@ -88,6 +90,7 @@ public final class E2EClientDriver {
                 mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
             }
             case 280 -> {
+                check(mc.player.hasEffect(MobEffects.DAMAGE_RESISTANCE), "the scroll cast Barkskin");
                 check(mc.player.getMainHandItem().isEmpty(), "casting from the scroll used it up");
                 check(ClientHooks.getCharge() >= chargeBeforeCast, "the scroll took no charge (" + chargeBeforeCast + " -> " + ClientHooks.getCharge() + ")");
                 finish(mc);

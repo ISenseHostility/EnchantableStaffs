@@ -750,14 +750,20 @@ public final class Spells {
     }
 
     static boolean barkskin(SpellContext c) {
-        return selfEffect(c, MobEffects.DAMAGE_RESISTANCE, 600, c.spellLevel() - 1,
+        // Resistance has other sources: a beacon's must not keep a stronger Barkskin from being cast.
+        MobEffectInstance active = c.player().getEffect(MobEffects.DAMAGE_RESISTANCE);
+        if ((active == null || active.getAmplifier() >= c.spellLevel() - 1) && !canRenew(c, MobEffects.DAMAGE_RESISTANCE)) {
+            return false;
+        }
+        return giveEffect(c, MobEffects.DAMAGE_RESISTANCE, 600, c.spellLevel() - 1,
                 new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OAK_LOG.defaultBlockState()), SoundEvents.WOOD_PLACE);
     }
 
     private static boolean selfEffect(SpellContext c, MobEffect effect, int duration, int amplifier, ParticleOptions particle, net.minecraft.sounds.SoundEvent sound) {
-        if (!canRenew(c, effect)) {
-            return false;
-        }
+        return canRenew(c, effect) && giveEffect(c, effect, duration, amplifier, particle, sound);
+    }
+
+    private static boolean giveEffect(SpellContext c, MobEffect effect, int duration, int amplifier, ParticleOptions particle, net.minecraft.sounds.SoundEvent sound) {
         c.player().addEffect(new MobEffectInstance(effect, duration, amplifier));
         ModUtils.particlesAtEyes(c.level(), particle, c.player());
         ModUtils.soundAt(c.level(), c.player(), sound);

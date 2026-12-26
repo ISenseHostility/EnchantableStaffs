@@ -51,6 +51,7 @@ public final class E2EDriver {
         ItemStack cold = new ItemStack(ModItems.IRON_STAFF.asItem());
         StaffModifier.set(cold, StaffModifier.COLD_AFFINITY);
 
+        player.removeAllEffects();
         player.getInventory().clearContent();
         player.getInventory().setItem(0, heal);
         player.getInventory().setItem(1, fireball);

@@ -1172,6 +1172,12 @@ public class StaffGameTests implements FabricGameTest {
 
         player.addEffect(new MobEffectInstance(ModEffects.ELEMENTAL_EFFICIENCY, Spells.RENEW_WINDOW - 10, 0));
         check(cast(helper, player, staff(helper, SpellType.ELEMENTAL_EFFICIENCY), SpellType.ELEMENTAL_EFFICIENCY), "Elemental Efficiency should renew too");
+
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 340, 0)); // as from a beacon
+        ItemStack barkskin = staff(helper, SpellType.BARKSKIN);
+        check(cast(helper, player, barkskin, SpellType.BARKSKIN), "weaker Resistance must not block Barkskin");
+        check(player.getEffect(MobEffects.DAMAGE_RESISTANCE).getAmplifier() == 1, "Barkskin should replace weaker Resistance");
+        check(!cast(helper, player, barkskin, SpellType.BARKSKIN), "a fresh Barkskin must not be recast");
         discard(player);
         helper.succeed();
     }
