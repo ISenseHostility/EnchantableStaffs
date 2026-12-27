@@ -2,6 +2,22 @@
 
 The publish workflow uses the section whose heading matches `mod_version` as the release notes.
 
+## 3.7.0
+
+Summons you can rely on, for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1.
+
+### New
+- Your summons from Necromancy and Summon Vex help you fight, like tamed wolves: they go after whatever just hurt you, else after what you just hit in melee or with an arrow. That includes creatures they ignore otherwise, such as slimes. They never go after players, tamed animals or creepers.
+
+### Changes
+- Summoned undead, and those you turn with Conversion, no longer burn in the sun.
+- Summoned and converted monsters can't hurt players, tamed animals or each other anymore, so a skeleton's stray arrow does no harm.
+- Tamed wolves leave summoned and converted skeletons alone.
+
+### Fixes
+- Summoned and converted zombies turned on you when you hit a wild zombie near them, because it called them for help. The same went for every other monster that calls its own kind.
+- A summoned or converted zombie that drowned, or a skeleton that froze, became an ordinary hostile monster. It stays on your side now, and keeps following you if you summoned it.
+
 ## 3.6.0
 
 Scrolls you can cast, and six new Ice and Nature spells, for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1.
