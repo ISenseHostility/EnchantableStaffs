@@ -4,6 +4,7 @@ import isensehostility.enchantable_staffs.EnchantableStaffs;
 import isensehostility.enchantable_staffs.charge.ChargeManager;
 import isensehostility.enchantable_staffs.compat.Compat;
 import isensehostility.enchantable_staffs.entity.FriendlyMobs;
+import isensehostility.enchantable_staffs.entity.Summons;
 import isensehostility.enchantable_staffs.registry.ModBlocks;
 import isensehostility.enchantable_staffs.registry.ModEnchantments;
 import isensehostility.enchantable_staffs.registry.ModItems;
@@ -21,6 +22,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ConversionParams;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -88,6 +90,7 @@ public final class SmokeTest {
         } else if (tick == INTERVAL * (spells.size() + 1)) {
             attempt("casting from a staff and a scroll", () -> useItems(level, fakePlayers.apply(level)));
             attempt("a spell explosion", () -> explode(level, fakePlayers.apply(level)));
+            attempt("a summon", () -> summons(level, fakePlayers.apply(level)));
         } else if (tick == INTERVAL * (spells.size() + 1) + SETTLE) {
             check(count(level, ModBlocks.CONJURED_ICE.asBlock()) == 0, "the ice wall did not melt");
             finish(server);
@@ -161,6 +164,21 @@ public final class SmokeTest {
         SpellExplosions.explode(player, () -> level.explode(player, CENTER.getX() + 0.5D, CENTER.getY() + 1.0D, CENTER.getZ() + 2.5D, 1.5F, Level.ExplosionInteraction.NONE));
         check(summon.getHealth() == summon.getMaxHealth(), "a spell explosion hurt the caster's summon");
         check(monster.getHealth() < monster.getMaxHealth(), "a spell explosion hurt nobody");
+    }
+
+    /** Summons stay friendly, though the loaders change how monsters pick targets and turn into others. */
+    private static void summons(ServerLevel level, ServerPlayer player) {
+        reset(level, player);
+        Zombie summon = zombie(level, -1.5D);
+        Summons.bind(summon, player);
+        Zombie monster = zombie(level, 1.5D);
+        summon.setTarget(player);
+        check(summon.getTarget() == null, "a summon turned on its summoner");
+        summon.setTarget(monster);
+        check(summon.getTarget() == monster, "a summon does not fight monsters");
+        Mob drowned = summon.convertTo(Compat.DROWNED, ConversionParams.single(summon, true, true), converted -> {
+        });
+        check(drowned != null && FriendlyMobs.isFriendly(drowned) && Summons.isSummonOf(drowned, player), "a summon that drowned forgot its summoner");
     }
 
     /** A zombie two blocks ahead of the caster and {@code x} to the side. */

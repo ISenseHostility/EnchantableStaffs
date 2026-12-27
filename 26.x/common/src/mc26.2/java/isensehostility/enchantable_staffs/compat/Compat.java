@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.equine.SkeletonHorse;
 import net.minecraft.world.entity.monster.Vex;
+import net.minecraft.world.entity.monster.zombie.Drowned;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
@@ -28,6 +29,7 @@ import net.minecraft.world.level.material.PushReaction;
  * versions/<mc>.properties picks the folder. Keep them in step.
  */
 public final class Compat {
+    public static final EntityType<Drowned> DROWNED = EntityTypes.DROWNED;
     public static final EntityType<LightningBolt> LIGHTNING_BOLT = EntityTypes.LIGHTNING_BOLT;
     public static final EntityType<SkeletonHorse> SKELETON_HORSE = EntityTypes.SKELETON_HORSE;
     public static final EntityType<Vex> VEX = EntityTypes.VEX;

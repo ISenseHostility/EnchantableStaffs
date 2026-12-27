@@ -16,6 +16,7 @@
     "LightningBoltMixin",
     "LivingEntityMixin",
     "MobAccessor",
+    "MobMixin",
     "PlayerMixin",
     "ProjectileMixin",
     "PotionBrewingInvoker",

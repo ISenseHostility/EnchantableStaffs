@@ -1,15 +1,18 @@
 package isensehostility.enchantable_staffs.mixin;
 
 import isensehostility.enchantable_staffs.config.ModConfig;
+import isensehostility.enchantable_staffs.entity.FriendlyMobs;
 import isensehostility.enchantable_staffs.entity.StaffHitTracker;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Scales the knockback of a melee hit made with a staff, and keeps the Envy cooldown.
+ * Scales the knockback of a melee hit made with a staff, keeps the Envy cooldown, and keeps pets off friendly mobs.
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin implements StaffHitTracker {
@@ -43,5 +46,13 @@ public abstract class LivingEntityMixin implements StaffHitTracker {
             return strength * Math.max(0.0D, ModConfig.get().staff.knockback);
         }
         return strength;
+    }
+
+    /** Pets leave friendly mobs alone: wolves would hunt your own skeletons. */
+    @Inject(method = "canAttack(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At("HEAD"), cancellable = true)
+    private void enchantableStaffs$petsSpareFriendlyMobs(LivingEntity target, CallbackInfoReturnable<Boolean> cir) {
+        if (FriendlyMobs.isPet((LivingEntity) (Object) this) && FriendlyMobs.isFriendly(target)) {
+            cir.setReturnValue(false);
+        }
     }
 }

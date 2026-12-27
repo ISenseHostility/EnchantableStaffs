@@ -1,7 +1,11 @@
 package isensehostility.enchantable_staffs.gametest;
 
+import isensehostility.enchantable_staffs.entity.DefendSummonerGoal;
+import isensehostility.enchantable_staffs.mixin.MobAccessor;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.entity.ConversionParams;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.animal.equine.SkeletonHorse;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
@@ -61,6 +65,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ClientInformation;
@@ -2004,6 +2009,174 @@ public class StaffGameTests {
             check(type.create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED) instanceof Mob mob && FriendlyMobs.usesTargetGoals(mob), type + " can't be turned friendly");
         }
         helper.succeed();
+    }
+
+    /** A zombie that gets hit calls every zombie around for help: summoned ones came for their own summoner. */
+    @GameTest
+    public void summonsNeverTurnOnPlayers(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 0.0F);
+        Zombie summon = helper.spawn(Compat.ZOMBIE, 2, 1, 6);
+        Zombie wild = helper.spawn(Compat.ZOMBIE, 6, 1, 6);
+        Zombie bystander = helper.spawn(Compat.ZOMBIE, 5, 1, 6);
+        for (Mob mob : List.of(summon, wild, bystander)) {
+            mob.setNoAi(true);
+        }
+        Summons.bind(summon, player);
+        // Mock players always count as creative here, and nothing targets those: a pet takes the player's place.
+        TamableAnimal wolf = helper.spawn(entityType("wolf"), 3, 1, 3);
+        wolf.setNoAi(true);
+        wolf.tame(player);
+        wild.setLastHurtByMob(wolf);
+        new HurtByTargetGoal(wild).setAlertOthers().start();
+        check(bystander.getTarget() == wolf, "a wild zombie should answer the call");
+        check(summon.getTarget() == null, "a summon must not turn on its summoner's pet");
+        check(!FriendlyMobs.mayTarget(player), "a summon must not turn on its summoner");
+        summon.setTarget(wild);
+        check(summon.getTarget() == wild, "a summon should still fight monsters");
+        List.of(summon, wild, bystander, wolf).forEach(Entity::discard);
+        discard(player);
+        helper.succeed();
+    }
+
+    /** Drowning or freezing makes a new entity out of a monster, which was hostile again. */
+    @GameTest
+    public void summonsStayLoyalWhenTheyConvert(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 0.0F);
+        Zombie summon = helper.spawn(Compat.ZOMBIE, 2, 1, 6);
+        Zombie wild = helper.spawn(Compat.ZOMBIE, 6, 1, 6);
+        summon.setNoAi(true);
+        wild.setNoAi(true);
+        Summons.bind(summon, player);
+        Mob drowned = summon.convertTo(Compat.DROWNED, ConversionParams.single(summon, true, true), converted -> {
+        });
+        Mob wildDrowned = wild.convertTo(Compat.DROWNED, ConversionParams.single(wild, true, true), converted -> {
+        });
+        check(drowned != null && wildDrowned != null, "the zombies should have drowned");
+        check(FriendlyMobs.isFriendly(drowned), "a summon that drowns must stay friendly");
+        check(Summons.isSummonOf(drowned, player) && Summons.around(player).contains(drowned), "a summon that drowns must keep its summoner");
+        check(!FriendlyMobs.isFriendly(wildDrowned), "a wild zombie that drowns must not become friendly");
+        drowned.discard();
+        wildDrowned.discard();
+        discard(player);
+        helper.succeed();
+    }
+
+    /** Stray arrows and the like, and pets that hunt skeletons. */
+    @GameTest
+    public void summonsAndPetsSpareEachOther(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 0.0F);
+        TamableAnimal wolf = helper.spawn(entityType("wolf"), 3, 1, 6);
+        wolf.tame(player);
+        Mob summon = helper.spawn(StaffGameTests.<Mob>entityType("skeleton"), 2, 1, 6);
+        Mob other = helper.spawn(StaffGameTests.<Mob>entityType("skeleton"), 4, 1, 6);
+        Mob wild = helper.spawn(StaffGameTests.<Mob>entityType("skeleton"), 6, 1, 6);
+        for (Mob mob : List.of(wolf, summon, other, wild)) {
+            mob.setNoAi(true);
+        }
+        Summons.bind(summon, player);
+        FriendlyMobs.makeFriendly(other);
+        player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket()); // nothing hurts a player who is still loading
+        for (LivingEntity spared : List.of(player, wolf, other)) {
+            check(spared.isInvulnerableTo(helper.getLevel(), summon.damageSources().mobAttack(summon)), "a summon must not hurt " + spared);
+            check(spared.isInvulnerableTo(helper.getLevel(), summon.damageSources().thrown(wild, summon)), "what a summon shoots must not hurt " + spared);
+            check(!spared.isInvulnerableTo(helper.getLevel(), wild.damageSources().mobAttack(wild)), "a wild skeleton should hurt " + spared);
+        }
+        check(!wild.isInvulnerableTo(helper.getLevel(), summon.damageSources().mobAttack(summon)), "a summon should hurt monsters");
+        check(wolf.canAttack(wild), "a pet wolf should hunt wild skeletons");
+        check(!wolf.canAttack(summon), "a pet wolf must leave summoned skeletons alone");
+        List.of(wolf, summon, other, wild).forEach(Entity::discard);
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void summonsDefendTheirSummoner(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 0.0F);
+        ServerPlayer rival = helper.makeMockServerPlayerInLevel();
+        rival.setGameMode(GameType.SURVIVAL);
+        Zombie summon = helper.spawn(Compat.ZOMBIE, 2, 1, 6);
+        Mob golem = helper.spawn(entityType("iron_golem"), 6, 1, 6);
+        Mob cow = helper.spawn(entityType("cow"), 4, 1, 6);
+        Mob creeper = helper.spawn(entityType("creeper"), 4, 1, 2);
+        TamableAnimal wolf = helper.spawn(entityType("wolf"), 3, 1, 6);
+        wolf.tame(player);
+        List<Mob> mobs = List.of(summon, golem, cow, creeper, wolf);
+        mobs.forEach(mob -> mob.setNoAi(true));
+        Summons.bind(summon, player);
+        check(((MobAccessor) summon).enchantableStaffs$getTargetSelector().getAvailableGoals().stream().anyMatch(goal -> goal.getGoal() instanceof DefendSummonerGoal),
+                "a summon should defend its summoner");
+
+        DefendSummonerGoal goal = new DefendSummonerGoal(summon);
+        check(!goal.canUse(), "nobody to fight yet");
+        player.setLastHurtMob(cow);
+        check(goal.canUse(), "a summon should join its summoner's fight");
+        goal.start();
+        check(summon.getTarget() == cow, "a summon should go after what its summoner hit");
+        player.setLastHurtByMob(golem);
+        check(goal.canUse(), "a summon should defend its summoner");
+        goal.start();
+        check(summon.getTarget() == golem, "whoever hurt the summoner comes first");
+        player.tickCount += 200;
+        check(!goal.canUse(), "a summon should forget old fights");
+        for (LivingEntity spared : List.of(rival, creeper, wolf)) {
+            player.setLastHurtByMob(spared);
+            player.setLastHurtMob(spared);
+            check(!goal.canUse(), "a summon must not go after " + spared);
+        }
+        mobs.forEach(Entity::discard);
+        discard(rival);
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 100, skyAccess = true)
+    public void summonsDoNotBurnInTheSun(GameTestHelper helper) {
+        floor(helper);
+        Zombie friendly = helper.spawn(Compat.ZOMBIE, 2, 1, 6);
+        Zombie wild = helper.spawn(Compat.ZOMBIE, 6, 1, 6);
+        FriendlyMobs.makeFriendly(friendly);
+        for (Mob mob : List.of(friendly, wild)) {
+            mob.setNoAi(true);
+            mob.setPos(mob.getX(), mob.getY() + 60.0D, mob.getZ()); // up in the light
+        }
+        // The test world's clock runs on from one run to the next, so it can be night.
+        MinecraftServer server = helper.getLevel().getServer();
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "time set noon");
+        // Daylight takes a tick or more to arrive: wait until the wild zombie burns.
+        helper.succeedWhen(() -> {
+            // Other tests change the weather, and nothing burns in the rain.
+            float rain = helper.getLevel().getRainLevel(1.0F);
+            helper.getLevel().setRainLevel(0.0F);
+            try {
+                check(burnsInTheSun(wild), "a wild zombie should burn (sky: " + helper.getLevel().canSeeSky(wild.blockPosition())
+                        + ", light: " + helper.getLevel().getMaxLocalRawBrightness(wild.blockPosition()) + ", rain: " + rain + ")");
+                check(!burnsInTheSun(friendly), "a friendly zombie must not burn");
+            } finally {
+                helper.getLevel().setRainLevel(rain);
+            }
+            friendly.discard();
+            wild.discard();
+        });
+    }
+
+    /** Vanilla rolls dice every tick: roll often enough. */
+    private static boolean burnsInTheSun(Mob mob) {
+        try {
+            Method burns = Mob.class.getDeclaredMethod("isSunBurnTick");
+            burns.setAccessible(true);
+            for (int i = 0; i < 2000; i++) {
+                if ((boolean) burns.invoke(mob)) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     // ------------------------------------------------------------------ helpers

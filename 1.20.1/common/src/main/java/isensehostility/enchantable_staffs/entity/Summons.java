@@ -24,8 +24,9 @@ import java.util.UUID;
 
 /**
  * Monsters and vexes a player summoned (Necromancy, Summon Vex). They remember who summoned them,
- * follow that player ({@link FollowSummonerGoal}) and count toward the player's summon limit: the
- * oldest ones are sent away when there are too many around. Both are stored on the entity.
+ * follow that player ({@link FollowSummonerGoal}), help them fight ({@link DefendSummonerGoal}) and count
+ * toward the player's summon limit: the oldest ones are sent away when there are too many around. Both are
+ * stored on the entity.
  * Skeleton horses only remember their owner, who has one at a time ({@link #replaceHorse}).
  */
 public final class Summons {
@@ -52,6 +53,17 @@ public final class Summons {
         // Summons would otherwise pick up (and lose, when sent away) whatever the player drops.
         mob.setCanPickUpLoot(false);
         FriendlyMobs.makeFriendly(mob);
+    }
+
+    /** Makes {@code to} a summon of whoever summoned {@code from}, as old as it was. Nothing changes if nobody did. */
+    static void copyOwner(Mob from, Mob to) {
+        UUID owner = getOwner(from);
+        if (owner != null) {
+            CompoundTag data = Balm.getHooks().getPersistentData(to);
+            data.putUUID(OWNER, owner);
+            data.putLong(SUMMONED_AT, summonedAt(from));
+            to.setCanPickUpLoot(false);
+        }
     }
 
     /** Who summoned this entity, or {@code null} for anything that isn't a summon. */
