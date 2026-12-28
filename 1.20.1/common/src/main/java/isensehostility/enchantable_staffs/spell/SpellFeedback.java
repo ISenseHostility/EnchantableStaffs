@@ -34,6 +34,7 @@ public final class SpellFeedback {
         NOT_ENOUGH_CHARGE,
         MAX_CHARGE_TOO_LOW,
         NO_BLOCK,
+        NO_AIM,
         NO_ROOM,
         PROTECTED,
         OCCUPIED,

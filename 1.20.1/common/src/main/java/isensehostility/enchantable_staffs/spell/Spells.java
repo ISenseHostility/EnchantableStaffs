@@ -37,6 +37,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -73,6 +74,7 @@ import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -147,7 +149,9 @@ public final class Spells {
             return fail(c, Reason.WARP_OTHER_DIMENSION);
         }
         Vec3 destination = warp.position();
-        if (!c.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(destination))) {
+        AABB space = player.getDimensions(player.getPose()).makeBoundingBox(destination);
+        loadChunks(c.level(), space);
+        if (!c.level().noCollision(player, space)) {
             return fail(c, Reason.WARP_OBSTRUCTED);
         }
         teleportPlayer(c.level(), player, destination);
@@ -403,13 +407,12 @@ public final class Spells {
     // ---------------------------------------------------------------- attacks
 
     static boolean lightningBolt(SpellContext c) {
-        BlockHitResult hit = ModUtils.rayTrace(c.level(), c.player(), ClipContext.Fluid.NONE, c.range(TARGET_RANGE));
-        if (!ModUtils.hitBlock(hit)) {
-            return fail(c, Reason.NO_BLOCK, Mth.floor(c.range(TARGET_RANGE)));
+        Vec3 pos = aimedSpot(c, c.range(TARGET_RANGE));
+        if (pos == null) {
+            return fail(c, Reason.NO_AIM, Mth.floor(c.range(TARGET_RANGE)));
         }
-        BlockPos pos = hit.getBlockPos().relative(hit.getDirection());
-        summonLightning(c, Vec3.atBottomCenterOf(pos));
-        ModUtils.particles(c.level(), ParticleTypes.FIREWORK, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D);
+        summonLightning(c, pos);
+        ModUtils.particles(c.level(), ParticleTypes.FIREWORK, pos.x, pos.y + 1.0D, pos.z);
         return true;
     }
 
@@ -473,13 +476,12 @@ public final class Spells {
     }
 
     static boolean explosion(SpellContext c) {
-        BlockHitResult hit = ModUtils.rayTrace(c.level(), c.player(), ClipContext.Fluid.NONE, c.range(TARGET_RANGE));
-        if (!ModUtils.hitBlock(hit)) {
-            return fail(c, Reason.NO_BLOCK, Mth.floor(c.range(TARGET_RANGE)));
+        Vec3 spot = aimedSpot(c, c.range(TARGET_RANGE));
+        if (spot == null) {
+            return fail(c, Reason.NO_AIM, Mth.floor(c.range(TARGET_RANGE)));
         }
-        BlockPos at = hit.getBlockPos().relative(hit.getDirection());
-        Vec3 pos = Vec3.atCenterOf(at);
-        Level.ExplosionInteraction interaction = ModUtils.spellMayBreakBlocks(c.player(), at) ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE;
+        Vec3 pos = spot.add(0.0D, 0.5D, 0.0D);
+        Level.ExplosionInteraction interaction = ModUtils.spellMayBreakBlocks(c.player(), BlockPos.containing(pos)) ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE;
         SpellExplosions.explode(c.player(), () -> c.level().explode(c.player(), pos.x, pos.y, pos.z, c.spellLevel() + 0.5F, interaction));
         return true;
     }
@@ -639,7 +641,9 @@ public final class Spells {
 
     static boolean turnUndead(SpellContext c) {
         ServerPlayer player = c.player();
-        Vec3 center = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, c.range(SHORT_TARGET_RANGE)).getLocation();
+        LivingEntity target = aimedCreature(c, c.range(SHORT_TARGET_RANGE));
+        Vec3 center = target != null ? target.position()
+                : ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, c.range(SHORT_TARGET_RANGE)).getLocation();
         DamageSource source = c.level().damageSources().indirectMagic(player, player);
         boolean hit = false;
         for (LivingEntity entity : c.level().getEntitiesOfClass(LivingEntity.class, ModUtils.box(center, 5),
@@ -693,15 +697,32 @@ public final class Spells {
         return true;
     }
 
+    /** Lifts the curses from the item in the off-hand or, when that has none, from the armor the caster wears. */
     static boolean cleansing(SpellContext c) {
-        ItemStack item = c.player().getItemInHand(InteractionHand.OFF_HAND);
-        Map<Enchantment, Integer> enchantments = EnchantmentHelper.getEnchantments(item);
-        if (!enchantments.keySet().removeIf(Enchantment::isCurse)) {
+        ServerPlayer player = c.player();
+        boolean cleansed = removeCurses(player.getItemInHand(InteractionHand.OFF_HAND));
+        if (!cleansed) {
+            for (EquipmentSlot slot : EquipmentSlot.values()) {
+                ItemStack worn = player.getItemBySlot(slot);
+                if (slot.isArmor() && !SpectralWings.isWings(worn)) { // the wings have to stay on until they vanish
+                    cleansed |= removeCurses(worn);
+                }
+            }
+        }
+        if (!cleansed) {
             return fail(c, Reason.NO_CURSES);
         }
+        ModUtils.particlesAtEyes(c.level(), ParticleTypes.END_ROD, player);
+        ModUtils.soundAt(c.level(), player, SoundEvents.ENCHANTMENT_TABLE_USE);
+        return true;
+    }
+
+    private static boolean removeCurses(ItemStack item) {
+        Map<Enchantment, Integer> enchantments = EnchantmentHelper.getEnchantments(item);
+        if (!enchantments.keySet().removeIf(Enchantment::isCurse)) {
+            return false;
+        }
         EnchantmentHelper.setEnchantments(enchantments, item);
-        ModUtils.particlesAtEyes(c.level(), ParticleTypes.END_ROD, c.player());
-        ModUtils.soundAt(c.level(), c.player(), SoundEvents.ENCHANTMENT_TABLE_USE);
         return true;
     }
 
@@ -1016,11 +1037,12 @@ public final class Spells {
 
     static boolean bite(SpellContext c) {
         ServerPlayer player = c.player();
+        LivingEntity target = aimedCreature(c, c.range(SHORT_TARGET_RANGE));
         BlockHitResult hit = ModUtils.rayTrace(c.level(), player, ClipContext.Fluid.NONE, c.range(SHORT_TARGET_RANGE));
-        if (!ModUtils.hitBlock(hit)) {
-            return fail(c, Reason.NO_BLOCK, Mth.floor(c.range(SHORT_TARGET_RANGE)));
+        if (target == null && !ModUtils.hitBlock(hit)) {
+            return fail(c, Reason.NO_AIM, Mth.floor(c.range(SHORT_TARGET_RANGE)));
         }
-        Vec3 pos = hit.getLocation();
+        Vec3 pos = target != null ? target.position() : hit.getLocation();
         summonFang(c, pos.x, pos.y, pos.z, player.getYRot() * Mth.DEG_TO_RAD, 0);
         ModUtils.particles(c.level(), ParticleTypes.CAMPFIRE_COSY_SMOKE, player.getX(), player.getY() + 1.0D, player.getZ());
         ModUtils.soundAt(c.level(), player, SoundEvents.EVOKER_CAST_SPELL);
@@ -1122,6 +1144,33 @@ public final class Spells {
     /** Whether a spell projectile exploding where it is now may break blocks and start fires. */
     public static boolean mayBreakBlocks(Projectile projectile) {
         return ModUtils.spellMayBreakBlocks(projectile.getOwner(), projectile.blockPosition());
+    }
+
+    /** Loads the chunks a box touches: {@link Level#noCollision} takes a chunk that isn't loaded for empty space. */
+    private static void loadChunks(ServerLevel level, AABB box) {
+        for (int x = Mth.floor(box.minX) >> 4; x <= Mth.floor(box.maxX) >> 4; x++) {
+            for (int z = Mth.floor(box.minZ) >> 4; z <= Mth.floor(box.maxZ) >> 4; z++) {
+                level.getChunk(x, z);
+            }
+        }
+    }
+
+    /**
+     * The creature an aimed spell hits instead of the block behind it, or {@code null}. Whoever the caster must
+     * spare doesn't stop the spell.
+     */
+    private static LivingEntity aimedCreature(SpellContext c, double range) {
+        return ModUtils.aimedAt(c.player(), range, e -> !(e instanceof ArmorStand) && !SpellTargets.isProtected(c.player(), e));
+    }
+
+    /** Where a spell aimed at a creature or block goes off: at the creature's feet, else in front of the block, else {@code null}. */
+    private static Vec3 aimedSpot(SpellContext c, double range) {
+        LivingEntity target = aimedCreature(c, range);
+        if (target != null) {
+            return target.position();
+        }
+        BlockHitResult hit = ModUtils.rayTrace(c.level(), c.player(), ClipContext.Fluid.NONE, range);
+        return ModUtils.hitBlock(hit) ? Vec3.atBottomCenterOf(hit.getBlockPos().relative(hit.getDirection())) : null;
     }
 
     /** Feet position at {@code target}, nudged up/down one block if needed; null when nothing fits. */

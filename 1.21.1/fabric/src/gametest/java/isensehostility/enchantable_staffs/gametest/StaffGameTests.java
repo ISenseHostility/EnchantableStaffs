@@ -81,6 +81,7 @@ import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
@@ -255,6 +256,122 @@ public class StaffGameTests implements FabricGameTest {
         check(player.position().distanceTo(home) < 0.01, "player is not at the warp point");
         discard(player);
         helper.succeed();
+    }
+
+    /** Nothing far away is loaded, so there was nothing to bump into: players ended up inside walls. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 200)
+    public void warpChecksUnloadedPlaces(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 60.0F);
+        ItemStack staff = staff(helper, SpellType.WARP);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        Vec3 home = player.position();
+        Vec3 buried = new Vec3(home.x + 5000.0D, helper.getLevel().getMinBuildHeight() + 1.0D, home.z);
+        Vec3 open = new Vec3(home.x + 6000.0D, home.y + 20.0D, home.z);
+
+        setWarpPointAt(player, staff, buried, home);
+        check(!helper.getLevel().hasChunkAt(BlockPos.containing(buried)), "the test needs a place that isn't loaded");
+        check(!cast(helper, player, staff, SpellType.WARP), "warped into solid ground");
+        check(player.position().distanceTo(home) < 0.01, "a failed warp must not move the player");
+
+        setWarpPointAt(player, staff, open, home);
+        check(!helper.getLevel().hasChunkAt(BlockPos.containing(open)), "the test needs a place that isn't loaded");
+        check(cast(helper, player, staff, SpellType.WARP), "warping to a free place far away failed");
+        check(player.position().distanceTo(open) < 0.01, "player is not at the warp point");
+        discard(player);
+        helper.succeed();
+    }
+
+    /** Only the position of the player is changed, so nothing there gets loaded. */
+    private static void setWarpPointAt(ServerPlayer player, ItemStack staff, Vec3 point, Vec3 home) {
+        player.setPosRaw(point.x, point.y, point.z);
+        Spells.setWarpPoint(player, staff);
+        player.setPosRaw(home.x, home.y, home.z);
+    }
+
+    /** Lightning Bolt, Bite, Explosion and Turn Undead used to go through creatures, to the block behind them. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 100)
+    public void aimedSpellsHitCreatures(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 5.0F);
+        Zombie summon = helper.spawn(EntityType.ZOMBIE, 4, 1, 5);
+        summon.setNoAi(true);
+        FriendlyMobs.makeFriendly(summon);
+        Zombie enemy = helper.spawn(EntityType.ZOMBIE, 4, 1, 7);
+        enemy.setNoAi(true);
+
+        check(cast(helper, player, staff(helper, SpellType.LIGHTNING_BOLT), SpellType.LIGHTNING_BOLT), "lightning bolt failed");
+        checkMadeAt(helper, player, LightningBolt.class, enemy);
+        check(cast(helper, player, staff(helper, SpellType.BITE), SpellType.BITE), "bite failed");
+        checkMadeAt(helper, player, EvokerFangs.class, enemy);
+
+        check(cast(helper, player, staff(helper, SpellType.TURN_UNDEAD), SpellType.TURN_UNDEAD), "turn undead failed");
+        check(enemy.getHealth() < enemy.getMaxHealth(), "turn undead did not hurt the zombie aimed at");
+        enemy.discard();
+
+        Zombie second = helper.spawn(EntityType.ZOMBIE, 4, 1, 7);
+        second.setNoAi(true);
+        ItemStack staff = staff(helper, SpellType.EXPLOSION);
+        check(SpellType.EXPLOSION.getSpell().cast(new SpellContext(helper.getLevel(), player, staff, InteractionHand.MAIN_HAND, 1)), "explosion failed");
+        check(second.getHealth() < second.getMaxHealth(), "the explosion did not hurt the zombie aimed at");
+        check(summon.getHealth() == summon.getMaxHealth(), "aimed spells must go past summons");
+        discard(player);
+        helper.succeed();
+    }
+
+    /** Exactly one of these was made, where {@code target} stands. Takes it away again. */
+    private static void checkMadeAt(GameTestHelper helper, ServerPlayer player, Class<? extends Entity> type, Entity target) {
+        List<? extends Entity> made = helper.getLevel().getEntitiesOfClass(type, around(player, 8), Entity::isAlive);
+        check(made.size() == 1, "expected one " + type.getSimpleName() + " nearby, found " + made.size());
+        check(made.get(0).position().distanceTo(target.position()) < 0.1D, type.getSimpleName() + " is not where the creature aimed at stands");
+        made.get(0).discard();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void aimedSpellsStillHitBlocks(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 5.0F);
+        Zombie hidden = helper.spawn(EntityType.ZOMBIE, 4, 1, 7);
+        hidden.setNoAi(true);
+        helper.setBlock(4, 1, 6, Blocks.STONE);
+        helper.setBlock(4, 2, 6, Blocks.STONE);
+        check(cast(helper, player, staff(helper, SpellType.LIGHTNING_BOLT), SpellType.LIGHTNING_BOLT), "lightning bolt failed");
+        List<LightningBolt> bolts = helper.getLevel().getEntitiesOfClass(LightningBolt.class, around(player, 8));
+        check(bolts.size() == 1, "expected one lightning bolt, found " + bolts.size());
+        check(bolts.get(0).blockPosition().equals(helper.absolutePos(new BlockPos(4, 2, 5))), "the bolt should strike in front of the wall");
+        bolts.get(0).discard();
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void cleansingFreesWornArmor(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0.0F);
+        ItemStack staff = staff(helper, SpellType.CLEANSING);
+        ItemStack helmet = new ItemStack(Items.IRON_HELMET);
+        helmet.enchant(ench(helper, Enchantments.BINDING_CURSE), 1);
+        helmet.enchant(ench(helper, Enchantments.UNBREAKING), 2);
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.enchant(ench(helper, Enchantments.VANISHING_CURSE), 1);
+        player.setItemSlot(EquipmentSlot.HEAD, helmet);
+        player.setItemInHand(InteractionHand.OFF_HAND, sword);
+        check(SpectralWings.activate(player), "wings failed");
+
+        check(cast(helper, player, staff, SpellType.CLEANSING), "cleansing the off-hand failed");
+        check(level(helper, Enchantments.VANISHING_CURSE, player.getOffhandItem()) == 0, "the off-hand comes first");
+        check(level(helper, Enchantments.BINDING_CURSE, player.getItemBySlot(EquipmentSlot.HEAD)) == 1, "armor must wait while the off-hand is cursed");
+
+        check(cast(helper, player, staff, SpellType.CLEANSING), "cleansing worn armor failed");
+        check(level(helper, Enchantments.BINDING_CURSE, player.getItemBySlot(EquipmentSlot.HEAD)) == 0, "the helmet is still cursed");
+        check(level(helper, Enchantments.UNBREAKING, player.getItemBySlot(EquipmentSlot.HEAD)) == 2, "other enchantments must stay");
+        check(level(helper, Enchantments.BINDING_CURSE, player.getItemBySlot(EquipmentSlot.CHEST)) == 1, "spectral wings must stay bound");
+        check(!cast(helper, player, staff, SpellType.CLEANSING), "with only spectral wings on there is nothing to cleanse");
+        discard(player);
+        helper.succeed();
+    }
+
+    private static int level(GameTestHelper helper, ResourceKey<Enchantment> enchantment, ItemStack stack) {
+        return EnchantmentHelper.getItemEnchantmentLevel(ench(helper, enchantment), stack);
     }
 
     /** Issue #13: walls to the north and west of the target block used to cost charge without teleporting. */
