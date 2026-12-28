@@ -62,8 +62,8 @@ Spells can be found in enchanting tables, on enchanted books (loot and librarian
 |---|:---:|:---:|---|---|
 | **Area Heal** | I | 300 | Pure | Heals you and every creature within 15 blocks for 2 hearts, except hostile ones. |
 | **Barkskin** | II | 300 | Nature | Turns your skin to bark for 30 seconds: you take 20% less damage per level. |
-| **Bite** | I | 100 | Summon | Summons a single evoker fang on the block you are looking at, up to 50 blocks away. |
-| **Cleansing** | I | 400 | Pure | Removes all curses from the item in your off-hand. |
+| **Bite** | I | 100 | Summon | Summons a single evoker fang on the creature or block you are looking at, up to 50 blocks away. |
+| **Cleansing** | I | 400 | Pure | Removes all curses from the item in your off-hand, or from the armor you wear if that item has none. |
 | **Conversion** | I | 300 | Undead | Turns undead monsters within 30 blocks into allies. |
 | **Create Lava** | I | 80 | Fire | Creates a lava source on the block you are looking at, up to 100 blocks away. |
 | **Create Water** | I | 60 | Water | Creates a water source on the block you are looking at, up to 100 blocks away. Fizzles in the Nether. |
@@ -74,7 +74,7 @@ Spells can be found in enchanting tables, on enchanted books (loot and librarian
 | **Elemental Efficiency** | II | 900 | - | For 1 minute, spells of one element cost less charge: the element of the staff in your other hand, else of a staff in your hotbar, else a random one. |
 | **Entangle** | I | 120 | Nature | Roots the creature you are aiming at for 5 seconds, up to 30 blocks away. It can still attack. |
 | **Evoker Fangs** | I | 200 | Summon | Summons a line of evoker fangs toward the nearest creature within 10 blocks. |
-| **Explosion** | V | 120 | - | Casts a powerful explosion on the block you are looking at, up to 100 blocks away. |
+| **Explosion** | V | 120 | - | Casts a powerful explosion on the creature or block you are looking at, up to 100 blocks away. |
 | **Fireball** | II | 100 | Fire | Shoots a fireball. Higher levels make a bigger explosion. |
 | **Flame Breath** | I | 90 | Fire | Breathes a line of flames up to 8 blocks ahead, setting creatures on fire. |
 | **Freeze Breath** | I | 90 | Ice | Breathes a line of freezing air up to 8 blocks ahead, slowing and freezing creatures. |
@@ -88,7 +88,7 @@ Spells can be found in enchanting tables, on enchanted books (loot and librarian
 | **Healing Ray** | I | 120 | Pure | Heals every creature in a line up to 12 blocks ahead for 2 hearts, except hostile ones. |
 | **Ice Shard** | III | 80 | Ice | Hurls a shard of ice that hurts, slows and freezes what it hits. Higher levels hurt more. |
 | **Ice Wall** | I | 120 | Ice | Raises a wall of ice on the block you are looking at, up to 50 blocks away. It melts after 10 seconds. |
-| **Lightning Bolt** | I | 100 | Lightning | Calls down a lightning bolt on the block you are looking at, up to 100 blocks away. |
+| **Lightning Bolt** | I | 100 | Lightning | Calls down a lightning bolt on the creature or block you are looking at, up to 100 blocks away. |
 | **Lightning Circle** | I | 200 | Lightning | Calls down a circle of lightning bolts around you. |
 | **Magical Strengthening** | IV | 900 | - | Enchants the weapon in your off-hand with Magical Strengthening for 30 seconds. |
 | **Necromancy** | I | 100 | Undead | Raises an undead monster that fights other monsters for you and follows you. |
@@ -98,7 +98,7 @@ Spells can be found in enchanting tables, on enchanted books (loot and librarian
 | **Summon Skeleton Horse** | I | 80 | Summon / Undead | Summons a tamed skeleton horse with a saddle. The one you summoned before leaves. |
 | **Summon Vex** | I | 200 | Summon | Summons a friendly vex that attacks monsters other than creepers and follows you. It fades after 30 to 120 seconds, like an evoker's. |
 | **Teleport** | I | 200 | Ender | Teleports you to the block you are looking at, up to 100 blocks away. |
-| **Turn Undead** | III | 120 | Pure | Hurts all undead in a 5 block radius around the spot you are looking at, up to 50 blocks away. |
+| **Turn Undead** | III | 120 | Pure | Hurts all undead in a 5 block radius around the creature or spot you are looking at, up to 50 blocks away. |
 | **Warp** | I | 300 | Ender | Sneak and use to set a warp point, for free. Use again to return to it, as long as you are in the same dimension. The tooltip shows where it is. |
 | **Weather Alteration** | I | 100 | Water / Lightning / Fire | Changes the weather from what it is now to clear, rain or thunder. Sneak for clear weather. Only works under the open sky of the Overworld. |
 | **Wither Skull** | I | 150 | Undead | Shoots a wither skull. Sneak to shoot a dangerous blue skull. |

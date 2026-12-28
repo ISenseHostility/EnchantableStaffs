@@ -2,6 +2,17 @@
 
 The publish workflow uses the section whose heading matches `mod_version` as the release notes.
 
+## 3.8.0
+
+Spells that land where you mean them to, for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1.
+
+### Changes
+- Lightning Bolt, Bite, Explosion and Turn Undead hit the creature you are aiming at. Before, they went through it to the block behind, and Lightning Bolt, Bite and Explosion fizzled when there was only sky behind it. They still go past your pets and summons, and players your team or the server protects from you.
+- Cleansing also works on the armor you wear, so you can get rid of a Curse of Binding. The item in your off-hand comes first: when that has no curses, all the armor you wear is cleansed. Spectral Wings stay on until they run out.
+
+### Fixes
+- Warp could put you inside a wall if someone had built over your warp point while you were far away. It now says that the point is obstructed and takes no charge, as it already did nearby.
+
 ## 3.7.0
 
 Summons you can rely on, for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1.
