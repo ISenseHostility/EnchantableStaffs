@@ -1,12 +1,14 @@
 package isensehostility.enchantable_staffs.spell;
 
 import isensehostility.enchantable_staffs.entity.FriendlyMobs;
+import isensehostility.enchantable_staffs.entity.StaffHitTracker;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 
@@ -15,6 +17,9 @@ import net.minecraft.world.entity.player.Player;
  * healing spell helps.
  */
 public final class SpellTargets {
+    /** For how many ticks a kill by fire, cold or lightning counts as the caster's: longer than either lasts. */
+    private static final int KILL_CREDIT = 200;
+
     private SpellTargets() {
     }
 
@@ -49,6 +54,38 @@ public final class SpellTargets {
         Entity direct = source.getDirectEntity();
         return direct != null && source.getEntity() instanceof ServerPlayer caster && direct != caster && target != caster
                 && Spells.isSpellEntity(direct) && isProtected(caster, target);
+    }
+
+    /** Whether this damage comes from a spell: from something a staff made, or an explosion that names its caster as the source. */
+    public static boolean isSpell(DamageSource source) {
+        Entity direct = source.getDirectEntity();
+        return direct != null && (Spells.isSpellEntity(direct) || SpellExplosions.isCasting(direct));
+    }
+
+    /**
+     * After a spell hit {@code target}: the caster's pets and summons go after it, as after a melee hit. When a
+     * spell hits several creatures at once, monsters come before bystanders.
+     */
+    public static void onHit(ServerPlayer caster, LivingEntity target) {
+        if (target instanceof ArmorStand || isProtected(caster, target)) {
+            return;
+        }
+        LivingEntity last = caster.getLastHurtMob();
+        if (last instanceof Enemy && !(target instanceof Enemy) && last.isAlive() && caster.getLastHurtMobTimestamp() == caster.tickCount) {
+            return;
+        }
+        caster.setLastHurtMob(target);
+    }
+
+    /**
+     * {@link #onHit} for fire, cold and lightning. That damage names no attacker, so this also credits the caster if
+     * the target dies of it soon: otherwise it would drop no experience, nor what only players get.
+     */
+    public static void onIndirectHit(ServerPlayer caster, LivingEntity target) {
+        if (!isProtected(caster, target)) {
+            ((StaffHitTracker) target).enchantableStaffs$creditKill(caster, KILL_CREDIT);
+            onHit(caster, target);
+        }
     }
 
     /**

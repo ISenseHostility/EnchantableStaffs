@@ -27,6 +27,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.projectile.LargeFireball;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -97,6 +98,7 @@ public final class SmokeTest {
             attempt("a summon", () -> summons(level, fakePlayers.apply(level)));
         } else if (tick == INTERVAL * (spells.size() + 1) + SETTLE) {
             check(count(level, ModBlocks.CONJURED_ICE.get()) == 0, "the ice wall did not melt");
+            attempt("spell hits", () -> hits(level, fakePlayers.apply(level))); // the ice wall would be in the way before
             finish(server);
         }
     }
@@ -168,6 +170,34 @@ public final class SmokeTest {
         SpellExplosions.explode(player, () -> level.explode(player, CENTER.getX() + 0.5D, CENTER.getY() + 1.0D, CENTER.getZ() + 2.5D, 1.5F, Level.ExplosionInteraction.NONE));
         check(summon.getHealth() == summon.getMaxHealth(), "a spell explosion hurt the caster's summon");
         check(monster.getHealth() < monster.getMaxHealth(), "a spell explosion hurt nobody");
+    }
+
+    /** Fire counts as its caster's, and what a fireball hits right in front of them is what their summons go after. */
+    private static void hits(ServerLevel level, ServerPlayer player) {
+        reset(level, player);
+        player.setXRot(10.0F);
+        Zombie burning = zombie(level, 0.0D);
+        castAt(level, player, SpellType.FLAME_BREATH);
+        check(burning.getKillCredit() == player, "flame breath is not credited to its caster");
+        check(player.getLastHurtMob() == burning, "flame breath does not count as a hit");
+
+        reset(level, player);
+        player.setXRot(10.0F);
+        Zombie close = zombie(level, 0.0D);
+        close.setPos(player.getX(), player.getY(), player.getZ() + 1.0D);
+        castAt(level, player, SpellType.FIREBALL);
+        for (LargeFireball fireball : level.getEntitiesOfClass(LargeFireball.class, player.getBoundingBox().inflate(8.0D), e -> e.getOwner() == player)) {
+            for (int i = 0; i < 10 && !fireball.isRemoved(); i++) {
+                fireball.tick();
+            }
+        }
+        check(close.getHealth() < close.getMaxHealth(), "a fireball missed the monster right in front of its caster");
+        check(player.getLastHurtMob() == close, "a fireball does not count as a hit");
+    }
+
+    private static void castAt(ServerLevel level, ServerPlayer player, SpellType type) {
+        ItemStack staff = enchanted(level, ModItems.PLATED_NETHERITE_STAFF.get().getDefaultInstance(), type);
+        check(type.getSpell().cast(new SpellContext(level, player, staff, InteractionHand.MAIN_HAND, 1)), type.getId() + " fizzled");
     }
 
     /** Summons stay friendly, though the loaders change how monsters pick targets and turn into others. */

@@ -440,7 +440,7 @@ public final class Spells {
     static boolean fireball(SpellContext c) {
         ServerPlayer player = c.player();
         Vec3 direction = player.getViewVector(1.0F);
-        Vec3 origin = ModUtils.projectileOrigin(player, direction);
+        Vec3 origin = projectileOrigin(c, 2.0D);
         LargeFireball fireball = new LargeFireball(c.level(), player, direction.x, direction.y, direction.z, c.spellLevel());
         fireball.setPos(origin);
         markSpellEntity(fireball); // LargeFireballMixin: follows spellsBreakBlocks instead of mobGriefing; it also spares who it must
@@ -453,7 +453,7 @@ public final class Spells {
     static boolean draconicFireball(SpellContext c) {
         ServerPlayer player = c.player();
         Vec3 direction = player.getViewVector(1.0F);
-        Vec3 origin = ModUtils.projectileOrigin(player, direction);
+        Vec3 origin = projectileOrigin(c, 2.0D);
         DragonFireball fireball = new DragonFireball(c.level(), player, direction.x, direction.y, direction.z);
         fireball.setPos(origin);
         Balm.getHooks().getPersistentData(fireball).putInt(DRACONIC_LEVEL_TAG, c.spellLevel());
@@ -489,10 +489,9 @@ public final class Spells {
     static boolean witherSkull(SpellContext c) {
         ServerPlayer player = c.player();
         Vec3 direction = player.getViewVector(1.0F);
-        Vec3 eyes = player.getEyePosition();
         c.level().levelEvent(null, 1024, player.blockPosition(), 0);
         WitherSkull skull = new WitherSkull(c.level(), player, direction.x, direction.y, direction.z);
-        skull.setPos(eyes.add(direction));
+        skull.setPos(projectileOrigin(c, 1.0D));
         if (player.isShiftKeyDown()) {
             skull.setDangerous(true);
         }
@@ -505,6 +504,7 @@ public final class Spells {
     static boolean flameBreath(SpellContext c) {
         for (LivingEntity target : spareProtected(c, breath(c, 8, ParticleTypes.FLAME))) {
             target.setSecondsOnFire(5);
+            SpellTargets.onIndirectHit(c.player(), target); // fire names no attacker
         }
         ModUtils.soundAt(c.level(), c.player(), SoundEvents.FIRECHARGE_USE);
         return true;
@@ -549,7 +549,7 @@ public final class Spells {
         markSpellEntity(shard); // EntityMixin: it spares whoever the caster may not harm
         c.level().addFreshEntity(shard);
         ModUtils.soundAt(c.level(), player, SoundEvents.SNOWBALL_THROW);
-        ModUtils.particles(c.level(), ParticleTypes.SNOWFLAKE, ModUtils.projectileOrigin(player, direction));
+        ModUtils.particles(c.level(), ParticleTypes.SNOWFLAKE, projectileOrigin(c, 2.0D));
         return true;
     }
 
@@ -573,6 +573,9 @@ public final class Spells {
     private static void chill(Entity caster, LivingEntity target, int slowTicks, int amplifier, int frozenTicks) {
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowTicks, amplifier), caster);
         target.setTicksFrozen(Math.max(target.getTicksFrozen(), target.getTicksRequiredToFreeze() + frozenTicks));
+        if (caster instanceof ServerPlayer player) {
+            SpellTargets.onIndirectHit(player, target); // cold names no attacker
+        }
     }
 
     /** Roots the creature the caster is aiming at, and what it rides. */
@@ -592,6 +595,7 @@ public final class Spells {
         if (!rooted) {
             return false;
         }
+        SpellTargets.onHit(player, target);
         c.level().sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.MANGROVE_ROOTS.defaultBlockState()),
                 target.getX(), target.getY() + 0.2D, target.getZ(), 40, target.getBbWidth() / 2.0D, 0.3D, target.getBbWidth() / 2.0D, 0.0D);
         ModUtils.soundAt(c.level(), target, SoundEvents.MANGROVE_ROOTS_PLACE);
@@ -603,6 +607,7 @@ public final class Spells {
         DamageSource source = new DamageSource(c.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.DRAGON_BREATH), c.player());
         for (LivingEntity target : spareProtected(c, breath(c, 12, ParticleTypes.DRAGON_BREATH))) {
             target.hurt(source, 5.0F);
+            SpellTargets.onHit(c.player(), target);
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 0), c.player());
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0), c.player());
         }
@@ -649,6 +654,7 @@ public final class Spells {
         for (LivingEntity entity : c.level().getEntitiesOfClass(LivingEntity.class, ModUtils.box(center, 5),
                 e -> e.isInvertedHealAndHarm() && !SpellTargets.isProtected(player, e))) {
             entity.hurt(source, c.spellLevel() * 6.0F);
+            SpellTargets.onHit(player, entity);
             ModUtils.particlesAtEyes(c.level(), ParticleTypes.CLOUD, entity);
             hit = true;
         }
@@ -1153,6 +1159,11 @@ public final class Spells {
                 level.getChunk(x, z);
             }
         }
+    }
+
+    /** Where a projectile starts, {@code distance} blocks ahead unless it would hit something before that. */
+    private static Vec3 projectileOrigin(SpellContext c, double distance) {
+        return ModUtils.projectileOrigin(c.player(), distance, e -> !SpellTargets.isProtected(c.player(), e));
     }
 
     /**

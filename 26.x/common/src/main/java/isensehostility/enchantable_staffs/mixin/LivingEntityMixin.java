@@ -4,6 +4,7 @@ import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.entity.FriendlyMobs;
 import isensehostility.enchantable_staffs.entity.StaffHitTracker;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -36,6 +37,11 @@ public abstract class LivingEntityMixin implements StaffHitTracker {
         }
         this.enchantableStaffs$envyDrainTick = now;
         return true;
+    }
+
+    @Override
+    public void enchantableStaffs$creditKill(Player player, int ticks) {
+        ((LivingEntity) (Object) this).setLastHurtByPlayer(player, ticks);
     }
 
     // knockback(strength, x, z) up to 26.1.2; from 26.2 it also takes the damage source, damage and whether an effect caused it.

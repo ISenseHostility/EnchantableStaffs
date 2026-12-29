@@ -1,5 +1,6 @@
 package isensehostility.enchantable_staffs.gametest;
 
+import net.minecraft.world.entity.ExperienceOrb;
 import isensehostility.enchantable_staffs.block.ConjuredIceBlock;
 import isensehostility.enchantable_staffs.entity.DefendSummonerGoal;
 import isensehostility.enchantable_staffs.mixin.MobAccessor;
@@ -2017,6 +2018,161 @@ public class StaffGameTests implements FabricGameTest {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    // ------------------------------------------------------------------ 3.9.0
+
+    /** Fireballs used to start two blocks ahead: past whoever stands right in front of the caster, and past walls. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void projectilesHitWhatIsRightInFront(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 0.0F);
+        player.getAbilities().invulnerable = true; // it is their own explosion
+        Map<SpellType, Class<? extends Projectile>> spells = new LinkedHashMap<>();
+        spells.put(SpellType.FIREBALL, LargeFireball.class);
+        spells.put(SpellType.DRACONIC_FIREBALL, DragonFireball.class);
+        spells.put(SpellType.WITHER_SKULL, WitherSkull.class);
+        setSpellsBreakBlocks(false);
+        try {
+            spells.forEach((type, projectileClass) -> {
+                for (double distance : new double[]{0.4D, 1.0D, 1.8D}) {
+                    Zombie zombie = helper.spawn(EntityType.ZOMBIE, 4, 1, 5);
+                    zombie.setNoAi(true);
+                    zombie.setPos(player.getX(), player.getY(), player.getZ() + distance);
+                    castAndFly(helper, player, type, projectileClass);
+                    check(zombie.getHealth() < zombie.getMaxHealth(), type.getId() + " missed a zombie " + distance + " blocks away");
+                    zombie.discard();
+                }
+                helper.setBlock(4, 1, 5, Blocks.STONE);
+                helper.setBlock(4, 2, 5, Blocks.STONE);
+                Projectile projectile = castAndFly(helper, player, type, projectileClass);
+                // Up to 1.21.1, a projectile still takes its last step after it exploded.
+                double behindWall = helper.absoluteVec(new Vec3(4.5, 1.0, 6.0)).z;
+                check(projectile.getZ() < behindWall, type.getId() + " went through a wall");
+                helper.setBlock(4, 1, 5, Blocks.AIR);
+                helper.setBlock(4, 2, 5, Blocks.AIR);
+            });
+        } finally {
+            setSpellsBreakBlocks(true);
+            helper.getLevel().getEntitiesOfClass(AreaEffectCloud.class, around(player, 8)).forEach(Entity::discard);
+            discard(player);
+        }
+        helper.succeed();
+    }
+
+    /** With a steep aim, they flew beside the line of sight. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void projectilesStartOnTheLineOfSight(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0.0F);
+        for (float pitch : new float[]{-60.0F, 0.0F, 35.0F}) {
+            player.setXRot(pitch);
+            check(cast(helper, player, staff(helper, SpellType.FIREBALL), SpellType.FIREBALL), "fireball failed");
+            LargeFireball fireball = helper.getLevel().getEntitiesOfClass(LargeFireball.class, around(player, 8), Entity::isAlive).get(0);
+            Vec3 expected = player.getEyePosition().add(player.getViewVector(1.0F).scale(2.0D));
+            check(fireball.position().distanceTo(expected) < 0.01D, "a fireball aimed at pitch " + pitch + " starts " + fireball.position().distanceTo(expected) + " blocks off");
+            fireball.discard();
+        }
+        discard(player);
+        helper.succeed();
+    }
+
+    /** Fire, cold and lightning name no attacker, so whoever died of a spell dropped no experience. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void spellsThatBurnOrFreezeGetTheKill(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 10.0F);
+        for (SpellType type : List.of(SpellType.FLAME_BREATH, SpellType.FREEZE_BREATH, SpellType.FROST_NOVA)) {
+            Zombie zombie = helper.spawn(EntityType.ZOMBIE, 4, 1, 6);
+            zombie.setNoAi(true);
+            zombie.setBaby(false);
+            check(zombie.getKillCredit() == null, "nobody has hit the zombie yet");
+            check(cast(helper, player, staff(helper, type), type), type.getId() + " failed");
+            check(zombie.getKillCredit() == player, type.getId() + " is not credited to its caster");
+            zombie.hurt(zombie.damageSources().onFire(), 1000.0F);
+            List<ExperienceOrb> orbs = helper.getLevel().getEntitiesOfClass(ExperienceOrb.class, around(zombie, 2));
+            check(!orbs.isEmpty(), "a kill with " + type.getId() + " dropped no experience");
+            orbs.forEach(Entity::discard);
+            zombie.discard();
+        }
+        discard(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 100)
+    public void staffLightningGetsTheKill(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 90.0F);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, 6, 1, 4);
+        zombie.setNoAi(true);
+        check(cast(helper, player, staff(helper, SpellType.LIGHTNING_BOLT), SpellType.LIGHTNING_BOLT), "lightning bolt failed");
+        helper.succeedWhen(() -> {
+            check(zombie.getHealth() < zombie.getMaxHealth(), "the lightning should hurt the zombie");
+            check(zombie.getKillCredit() == player, "the lightning is not credited to its caster");
+            check(player.getLastHurtMob() == zombie, "summons should go after what the lightning hit");
+            discard(player);
+        });
+    }
+
+    /** What a player last hit is what their pets and summons go after. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void petsAndSummonsGoAfterWhatSpellsHit(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 10.0F);
+        for (SpellType type : List.of(SpellType.FLAME_BREATH, SpellType.FREEZE_BREATH, SpellType.DRAGON_BREATH, SpellType.FROST_NOVA,
+                SpellType.TURN_UNDEAD, SpellType.ENTANGLE, SpellType.EXPLOSION)) {
+            Zombie zombie = strongZombie(helper);
+            check(cast(helper, player, staff(helper, type), type), type.getId() + " failed");
+            check(player.getLastHurtMob() == zombie, "summons should go after what " + type.getId() + " hit");
+            zombie.discard();
+        }
+        player.getAbilities().invulnerable = true;
+        Map<SpellType, Class<? extends Projectile>> projectiles = new LinkedHashMap<>();
+        projectiles.put(SpellType.FIREBALL, LargeFireball.class);
+        projectiles.put(SpellType.DRACONIC_FIREBALL, DragonFireball.class);
+        projectiles.put(SpellType.WITHER_SKULL, WitherSkull.class);
+        projectiles.put(SpellType.ICE_SHARD, Snowball.class);
+        projectiles.forEach((type, projectileClass) -> {
+            Zombie zombie = strongZombie(helper);
+            castAndLand(helper, player, type, projectileClass, new EntityHitResult(zombie));
+            check(player.getLastHurtMob() == zombie, "summons should go after what " + type.getId() + " hit");
+            zombie.discard();
+        });
+
+        // Monsters come before bystanders, whoever is hit last, and pets are never hit at all.
+        Zombie zombie = strongZombie(helper);
+        Mob cow = helper.spawn(EntityType.COW, 4, 1, 7);
+        TamableAnimal wolf = helper.spawn(EntityType.WOLF, 3, 1, 6);
+        wolf.tame(player);
+        SpellTargets.onHit(player, cow);
+        check(player.getLastHurtMob() == cow, "a cow counts when nothing else was hit");
+        SpellTargets.onHit(player, zombie);
+        SpellTargets.onHit(player, cow);
+        SpellTargets.onHit(player, wolf);
+        check(player.getLastHurtMob() == zombie, "the zombie should come before the cow and the pet");
+        List.of(zombie, cow, wolf).forEach(Entity::discard);
+        helper.getLevel().getEntitiesOfClass(AreaEffectCloud.class, around(player, 8)).forEach(Entity::discard);
+        discard(player);
+        helper.succeed();
+    }
+
+    /** Two blocks ahead of the caster, and it survives any spell. */
+    private static Zombie strongZombie(GameTestHelper helper) {
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, 4, 1, 6);
+        zombie.setNoAi(true);
+        zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500.0D);
+        zombie.setHealth(500.0F);
+        return zombie;
+    }
+
+    /** Casts a projectile spell and lets the projectile fly until it hits something, which must be within 10 ticks. */
+    private static Projectile castAndFly(GameTestHelper helper, ServerPlayer player, SpellType type, Class<? extends Projectile> projectileClass) {
+        check(cast(helper, player, staff(helper, type), type), type.getId() + " failed");
+        Projectile projectile = helper.getLevel().getEntitiesOfClass(projectileClass, around(player, 8), Entity::isAlive).get(0);
+        for (int i = 0; i < 10 && !projectile.isRemoved(); i++) {
+            projectile.tick();
+        }
+        check(projectile.isRemoved(), type.getId() + " hit nothing");
+        return projectile;
     }
 
     // ------------------------------------------------------------------ helpers

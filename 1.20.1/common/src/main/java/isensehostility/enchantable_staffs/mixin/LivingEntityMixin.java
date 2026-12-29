@@ -1,5 +1,7 @@
 package isensehostility.enchantable_staffs.mixin;
 
+import net.minecraft.world.entity.player.Player;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.Inject;
 import isensehostility.enchantable_staffs.registry.ModEffects;
@@ -18,6 +20,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin implements StaffHitTracker {
+    @Shadow
+    protected Player lastHurtByPlayer;
+
+    @Shadow
+    protected int lastHurtByPlayerTime;
+
     @Unique
     private long enchantableStaffs$staffHitTick = Long.MIN_VALUE;
 
@@ -38,6 +46,12 @@ public abstract class LivingEntityMixin implements StaffHitTracker {
         }
         this.enchantableStaffs$envyDrainTick = now;
         return true;
+    }
+
+    @Override
+    public void enchantableStaffs$creditKill(Player player, int ticks) {
+        this.lastHurtByPlayer = player;
+        this.lastHurtByPlayerTime = ticks;
     }
 
     /** Entangled: rooted to the ground. Versions with a jump strength attribute for everyone don't need this. */

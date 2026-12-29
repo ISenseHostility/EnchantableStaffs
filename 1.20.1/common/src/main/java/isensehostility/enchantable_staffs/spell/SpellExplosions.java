@@ -29,6 +29,11 @@ public final class SpellExplosions {
         }
     }
 
+    /** Whether an explosion going off right now is a spell of {@code entity}. */
+    static boolean isCasting(Entity entity) {
+        return casting != null && entity == casting;
+    }
+
     /** What an explosion from {@code source} affects, out of everything within its range. Called from the explosion mixin. */
     public static List<Entity> affected(Entity source, List<Entity> inRange) {
         ServerPlayer caster = casterOf(source);

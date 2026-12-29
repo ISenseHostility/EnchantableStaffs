@@ -28,6 +28,9 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 public final class ModUtils {
+    /** How far before an obstacle a projectile starts. */
+    private static final double PROJECTILE_GAP = 0.1D;
+
     private ModUtils() {
     }
 
@@ -82,9 +85,30 @@ public final class ModUtils {
         soundAt(level, entity, sound.value());
     }
 
-    /** Spawn position two blocks in front of the eyes, used for projectiles. */
-    public static Vec3 projectileOrigin(LivingEntity entity, Vec3 direction) {
-        return new Vec3(entity.getX() + direction.x * 2, entity.getEyeY() - 0.1D + direction.y, entity.getZ() + direction.z * 2);
+    /**
+     * Where a projectile a player casts starts: {@code distance} blocks ahead on their line of sight, or just before
+     * the first block or creature {@code hits} accepts, so it doesn't start past it. That can be a little behind the
+     * eyes, when a creature stands so close that they are inside the margin projectiles hit it with.
+     */
+    public static Vec3 projectileOrigin(Player player, double distance, Predicate<LivingEntity> hits) {
+        Vec3 eyes = player.getEyePosition();
+        Vec3 direction = player.getViewVector(1.0F);
+        Vec3 end = eyes.add(direction.scale(distance));
+        double start = distance;
+        BlockHitResult block = player.level().clip(new ClipContext(eyes, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        if (hitBlock(block)) {
+            start = eyes.distanceTo(block.getLocation()) - PROJECTILE_GAP;
+        }
+        for (LivingEntity entity : player.level().getEntitiesOfClass(LivingEntity.class, new AABB(eyes, end).inflate(1.0D),
+                e -> e != player && e.canBeHitByProjectile() && !e.isPassengerOfSameVehicle(player) && hits.test(e))) {
+            AABB target = entity.getBoundingBox().inflate(0.3D);
+            Vec3 from = target.contains(eyes) ? eyes.subtract(direction) : eyes;
+            Vec3 hit = target.clip(from, end).orElse(null);
+            if (hit != null) {
+                start = Math.min(start, hit.subtract(eyes).dot(direction) - PROJECTILE_GAP);
+            }
+        }
+        return eyes.add(direction.scale(start));
     }
 
     /**

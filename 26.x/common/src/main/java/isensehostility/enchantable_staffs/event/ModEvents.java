@@ -10,6 +10,7 @@ import isensehostility.enchantable_staffs.item.StaffItem;
 import isensehostility.enchantable_staffs.registry.ModEffects;
 import isensehostility.enchantable_staffs.spell.SpectralWings;
 import isensehostility.enchantable_staffs.spell.SpellFeedback;
+import isensehostility.enchantable_staffs.spell.SpellTargets;
 import isensehostility.enchantable_staffs.util.ModUtils;
 import net.blay09.mods.balm.platform.event.callback.ConfigCallback;
 import net.blay09.mods.balm.platform.event.callback.EntityCallback;
@@ -70,6 +71,9 @@ public final class ModEvents {
     }
 
     private static float onLivingDamage(LivingEntity target, DamageSource source, float amount) {
+        if (!target.level().isClientSide() && source.getEntity() instanceof ServerPlayer caster && SpellTargets.isSpell(source)) {
+            SpellTargets.onHit(caster, target);
+        }
         if (target.level().isClientSide() || !isMeleeHit(source) || !(source.getEntity() instanceof ServerPlayer attacker) || target == attacker) {
             return amount;
         }

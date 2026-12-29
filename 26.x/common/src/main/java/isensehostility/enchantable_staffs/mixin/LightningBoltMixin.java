@@ -5,6 +5,7 @@ import isensehostility.enchantable_staffs.spell.Spells;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -27,6 +28,14 @@ public abstract class LightningBoltMixin {
         if (caster == null || !Spells.isSpellEntity(self)) {
             return struck;
         }
-        return entity -> struck.test(entity) && !SpellTargets.isProtected(caster, entity);
+        return entity -> {
+            if (!struck.test(entity) || SpellTargets.isProtected(caster, entity)) {
+                return false;
+            }
+            if (entity instanceof LivingEntity living) {
+                SpellTargets.onIndirectHit(caster, living); // it is about to be struck
+            }
+            return true;
+        };
     }
 }

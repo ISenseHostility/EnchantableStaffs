@@ -4,7 +4,9 @@ import isensehostility.enchantable_staffs.config.ModConfig;
 import isensehostility.enchantable_staffs.entity.FriendlyMobs;
 import isensehostility.enchantable_staffs.entity.StaffHitTracker;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,6 +18,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin implements StaffHitTracker {
+    @Shadow
+    protected Player lastHurtByPlayer;
+
+    @Shadow
+    protected int lastHurtByPlayerTime;
+
     @Unique
     private long enchantableStaffs$staffHitTick = Long.MIN_VALUE;
 
@@ -36,6 +44,12 @@ public abstract class LivingEntityMixin implements StaffHitTracker {
         }
         this.enchantableStaffs$envyDrainTick = now;
         return true;
+    }
+
+    @Override
+    public void enchantableStaffs$creditKill(Player player, int ticks) {
+        this.lastHurtByPlayer = player;
+        this.lastHurtByPlayerTime = ticks;
     }
 
     @ModifyVariable(method = "knockback(DDD)V", at = @At("HEAD"), argsOnly = true, ordinal = 0)
