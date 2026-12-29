@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/banner.png" alt="Enchantable Staffs"></p>
+<p align="center"><img src="docs/images/banner.gif" alt="Enchantable Staffs"></p>
 
 <p align="center">
   <img src="docs/images/badges/minecraft.png" alt="Minecraft 1.20.1, 1.21.1 and 26.1 to 26.4.1" height="30"> <img src="docs/images/badges/side.png" alt="Client and server" height="30"><br>
@@ -13,7 +13,7 @@
   <a href="https://www.curseforge.com/minecraft/mc-mods/enchantable-staffs"><img src="docs/images/badges/curseforge.png" alt="Download on CurseForge" height="63"></a>
 </p>
 
-<p align="center"><img src="docs/images/headers/about.png" alt="About" width="860"></p>
+<p align="center"><img src="docs/images/headers/about.gif" alt="About" width="860"></p>
 
 Enchantable Staffs adds magic staffs that cast spells. Spells are enchantments: find them in the enchanting table, on enchanted books and scrolls, then cast them with right-click. Every cast costs charge, a mana pool that refills on its own, so choose your spells wisely.
 
@@ -22,7 +22,7 @@ Enchantable Staffs adds magic staffs that cast spells. Spells are enchantments: 
 3. **Right-click** to cast. The spell's charge cost is shown in the tooltip; hold **Shift** for details.
 4. A staff holds **one spell**, but keeps Unbreaking, Mending and the staff enchantments alongside it.
 
-<p align="center"><img src="docs/images/headers/features.png" alt="Features" width="860"></p>
+<p align="center"><img src="docs/images/headers/features.gif" alt="Features" width="860"></p>
 
 <img src="docs/images/icons/staff.png" width="32" height="32" align="top" alt=""> **6 staffs** from iron to plated netherite: better staffs raise your maximum charge, refill it faster and make spells cheaper.  
 <img src="docs/images/icons/book.png" width="32" height="32" align="top" alt=""> **42 spells** as enchantments: fireballs, lightning, ice walls, healing, warping, summons, spectral wings and more.  
@@ -35,7 +35,7 @@ Enchantable Staffs adds magic staffs that cast spells. Spells are enchantments: 
 <img src="docs/images/icons/book.png" width="32" height="32" align="top" alt=""> **Recipe viewer support** for JEI, REI and EMI: staff modifiers, scrolls and a page about every spell.  
 <img src="docs/images/icons/star.png" width="32" height="32" align="top" alt=""> **Advancements** to guide you from your first staff to Staff Master, and casting challenges up to Archmage.  
 
-<p align="center"><img src="docs/images/headers/staffs.png" alt="Staffs" width="860"></p>
+<p align="center"><img src="docs/images/headers/staffs.gif" alt="Staffs" width="860"></p>
 
 | Staff | Durability | Enchantability | Max charge | Regeneration | Spell cost | How to get it |
 |---|:---:|:---:|:---:|:---:|:---:|---|
@@ -51,7 +51,7 @@ The best staff anywhere in your inventory raises your maximum charge and regener
 <img src="docs/images/icons/scroll.png" width="32" height="32" align="top" alt=""> **Scroll**: 4 paper, 4 gold ingots and a Glowing Quill. Enchant it like a book, then use it to cast its spell once without charge, or put the spell on a staff.  
 <img src="docs/images/icons/book.png" width="32" height="32" align="top" alt=""> **Glowing Quill**: a feather and a glow ink sac.  
 
-<p align="center"><img src="docs/images/headers/spells.png" alt="Spells" width="860"></p>
+<p align="center"><img src="docs/images/headers/spells.gif" alt="Spells" width="860"></p>
 
 Spells can be found in enchanting tables, on enchanted books (loot and librarians) and on scrolls. Costs are the defaults; servers can change them.
 
@@ -116,7 +116,7 @@ Gills, Critical and Elemental Efficiency can be cast again in their last 10 seco
 | **Thrift** | III | Spells cast with the staff cost 10% less charge per level. The staff takes at most 50% off in total. |
 | **Reach** | III | Spells cast with the staff reach 20% further per level: aimed spells, breaths and rays, Garden Growth, and the area of Area Heal, Glow, Conversion and Evoker Fangs. |
 
-<p align="center"><img src="docs/images/headers/modifiers.png" alt="Modifiers" width="860"></p>
+<p align="center"><img src="docs/images/headers/modifiers.gif" alt="Modifiers" width="860"></p>
 
 Combine a staff with a material in a **smithing table** (no template needed) to give it a modifier. A staff has one modifier at a time; its spell, enchantments and name are kept.
 
@@ -128,14 +128,14 @@ Combine a staff with a material in a **smithing table** (no template needed) to 
 | **Greed** | Block of Emerald | Left-click to feed it ores, ingots and gems from your off-hand (coal 10, iron 20, a diamond 100, a netherite ingot 1000). Sneak to feed it until your charge is full. Datapacks can change the values. |
 | **Envy** | Eye of Ender | Fully charged melee hits steal charge equal to the target's maximum health, once every 2 seconds per creature. |
 
-<p align="center"><img src="docs/images/headers/charge.png" alt="Charge" width="860"></p>
+<p align="center"><img src="docs/images/headers/charge.gif" alt="Charge" width="860"></p>
 
 <img src="docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> You start with **200 maximum charge** and regain **1 charge per tick** (20 per second). Better staffs and Capacity raise the maximum: a Plated Netherite Staff with Capacity III gives 1000, enough for every spell.  
 <img src="docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> Your charge is shown above the hotbar while you hold a staff (or whenever it isn't full, or always: see the client config), and the bar marks what its spell costs. While Elemental Efficiency lasts, it also shows which element is cheaper.  
 <img src="docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> After a cast, all your staffs and scrolls share a short cooldown. In creative mode, casting is free.  
 <img src="docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> **Elemental Efficiency** makes spells of one element 15% cheaper per level for a minute, on top of what the staff takes off.  
 
-<p align="center"><img src="docs/images/headers/potions.png" alt="Potions" width="860"></p>
+<p align="center"><img src="docs/images/headers/potions.gif" alt="Potions" width="860"></p>
 
 | Potion | Brewing | Effect |
 |---|---|---|
@@ -146,7 +146,7 @@ Combine a staff with a material in a **smithing table** (no template needed) to 
 
 Redstone makes them last longer and glowstone makes them stronger, like vanilla potions.
 
-<p align="center"><img src="docs/images/headers/config.png" alt="Config" width="860"></p>
+<p align="center"><img src="docs/images/headers/config.gif" alt="Config" width="860"></p>
 
 The config lives in `config/enchantable_staffs-common.toml` (`config/enchantable_staffs-local.toml` on NeoForge for 26.3 and later). The server's values are sent to every player who joins, so tooltips and the HUD always match the server.
 
@@ -175,7 +175,7 @@ The `enchantable_staffs:necromancy_mobs` entity type tag lists the creatures Nec
 
 Advancements can use the `enchantable_staffs:cast_spell` trigger. Its conditions are all optional: `spell` (a spell id, a list of them or a `#tag`), `element` (such as `fire` or `ice`), `cost` (the charge the cast took: a number, or a range like `{"min": 800}`) and `item` (an item predicate for the staff).
 
-<p align="center"><img src="docs/images/headers/compatibility.png" alt="Compatibility" width="860"></p>
+<p align="center"><img src="docs/images/headers/compatibility.gif" alt="Compatibility" width="860"></p>
 
 | Minecraft | Loaders | Requires |
 |---|---|---|
@@ -185,7 +185,7 @@ Advancements can use the `enchantable_staffs:cast_spell` trigger. Its conditions
 
 Install it on both the client and the server.
 
-<p align="center"><img src="docs/images/headers/download.png" alt="Download" width="860"></p>
+<p align="center"><img src="docs/images/headers/download.gif" alt="Download" width="860"></p>
 
 <p align="center">
   <a href="https://www.curseforge.com/minecraft/mc-mods/enchantable-staffs"><img src="docs/images/badges/curseforge.png" alt="Download on CurseForge" height="63"></a>
