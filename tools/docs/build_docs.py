@@ -163,14 +163,14 @@ def markdown(img):
     a = out.append
 
     def header(name, alt):
-        a(f'<p align="center"><img src="{img}/headers/{name}.png" alt="{alt}" width="860"></p>\n')
+        a(f'<p align="center"><img src="{img}/headers/{name}.gif" alt="{alt}" width="860"></p>\n')
 
     def bullets(items):
         for icon, text in items:
             a(f'<img src="{img}/icons/{icon}.png" width="32" height="32" align="top" alt=""> {md_bold(text)}  ')
         a("")
 
-    a(f'<p align="center"><img src="{img}/banner.png" alt="Enchantable Staffs"></p>\n')
+    a(f'<p align="center"><img src="{img}/banner.gif" alt="Enchantable Staffs"></p>\n')
     a('<p align="center">')
     for row in PILL_ROWS:
         a("  " + " ".join(f'<img src="{img}/badges/{badge}.png" alt="{alt}" height="{PILL_HEIGHT}">' for badge, alt in row) + "<br>")
@@ -269,7 +269,7 @@ def curseforge(img):
         a(f'<p style="text-align: center;">{inner}</p>')
 
     def header(name, alt):
-        center(f'<img src="{img}/headers/{name}.png" alt="{alt}" width="860" />')
+        center(f'<img src="{img}/headers/{name}.gif" alt="{alt}" width="860" />')
 
     def table(head, rows):
         a('<table style="width: 100%; border-collapse: collapse;" border="1" cellpadding="6">')
@@ -285,7 +285,7 @@ def curseforge(img):
             a(f'<li><img src="{img}/icons/{icon}.png" width="32" height="32" alt="" /> {text}</li>')
         a("</ul>")
 
-    center(f'<img src="{img}/banner.png" alt="Enchantable Staffs" />')
+    center(f'<img src="{img}/banner.gif" alt="Enchantable Staffs" />')
     center("<br />".join(" ".join(f'<img src="{img}/badges/{b}.png" alt="{alt}" height="{PILL_HEIGHT}" />' for b, alt in row)
                          for row in PILL_ROWS))
     center(f'<a href="{BALM_CURSEFORGE}"><img src="{img}/badges/requires-balm.png" alt="Requires Balm" height="{BUTTON_HEIGHT}" /></a> '
