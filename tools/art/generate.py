@@ -1,4 +1,4 @@
-"""Generates the Enchantable Staffs pixel art: icon, banner, section headers, badges and
+"""Generates the Enchantable Staffs pixel art: icon (still and animated), banner, section headers, badges and
 feature icons. Everything is drawn on a small canvas and scaled up with nearest-neighbour.
 
     python3 tools/art/generate.py            # writes docs/images/**
@@ -67,6 +67,25 @@ def save(img, *path):
     os.makedirs(os.path.dirname(full), exist_ok=True)
     img.save(full, optimize=True)
     return full
+
+
+def save_gif(frames, path, scale, delay):
+    """Saves RGBA images as an endless GIF, scaled up, in exactly the colours they have."""
+    colors = sorted({c for f in frames for _, c in f.getcolors(f.width * f.height) if c[3]})
+    if len(colors) > 255:
+        raise ValueError(f"{len(colors)} colours do not fit in a GIF")
+    # 0 is see-through: the corners, and in later frames also whatever did not change.
+    index = {c: i + 1 for i, c in enumerate(colors)}
+    indexed = [[index.get(p, 0) for p in zip(*[iter(f.tobytes())] * 4)] for f in frames]
+    out = []
+    for i, pixels in enumerate(indexed):
+        if i:
+            pixels = [0 if p == before else p for p, before in zip(pixels, indexed[i - 1])]
+        image = Image.frombytes("P", frames[i].size, bytes(pixels))
+        image.putpalette([0, 0, 0] + [v for c in colors for v in c[:3]])
+        out.append(image.resize((image.width * scale, image.height * scale), Image.NEAREST))
+    out[0].save(path, save_all=True, append_images=out[1:], duration=delay, loop=0, transparency=0, disposal=1,
+                optimize=False)
 
 
 def put(img, x, y, color):
@@ -588,24 +607,50 @@ def glow(img, cx, cy, radius, color, strength=0.55):
 
 
 # ----------------------------------------------------------------------------- assets
-def make_icon():
+ICON_FRAMES = 24
+# How large a sparkle is in each frame: 0 is a single pixel, None is nothing at all.
+TWINKLE = [1] * 5 + [2] * 3 + [1] * 3 + [0] * 2 + [None] * 5 + [0] * 2 + [1] * 4
+
+
+def icon_sparkle(img, x, y, color, size):
+    if size == 0:
+        put(img, x, y, color)
+    elif size:
+        sparkle(img, x, y, color, size == 2)
+
+
+def make_icon(frame=0):
+    """The icon. Frame 0 is the still one, the others are only for icon.gif."""
+    turn = frame / ICON_FRAMES * math.tau
+    pulse = round(2 * (1 - math.cos(turn))) / 4  # brighter in five steps, brightest halfway
+    hover = -round(1.2 * math.sin(turn))
     s = 32
     img = canvas(s, s)
     dither_vertical(img, (0, 0, s, s), [(70, 38, 132, 255), (48, 26, 98, 255), (26, 16, 60, 255)])
+    sky = img.copy()
     starfield(img, (3, 3, s - 3, s - 10), 0.05, 7)
-    ring(img, 15.5, 16.5, 11.0, (118, 86, 210, 255), 1.0)
+    stars = [(x, y) for y in range(s) for x in range(s) if img.getpixel((x, y)) != sky.getpixel((x, y))]
+    for i, star in enumerate(stars):
+        # The ones behind the orb would only peek out when the staff moves.
+        behind = math.hypot(star[0] - 22, star[1] - 9) < 8
+        if frame and (behind or (frame + i * 7) % ICON_FRAMES < 5):
+            img.putpixel(star, sky.getpixel(star))
+    ring(img, 15.5, 16.5, 11.0, mix((118, 86, 210, 255), LILAC, pulse * 0.7), 1.0)
     for i in range(16):
-        a = i / 16 * math.tau
+        a = i / 16 * math.tau + turn / 4
         put(img, round(15.5 + math.cos(a) * 8.6 - 0.5), round(16.5 + math.sin(a) * 8.6 - 0.5),
             (118, 86, 210, 255) if i % 2 else (92, 62, 176, 255))
-    disc(img, 22.5, 9.5, 6.5, (92, 64, 176, 255))
-    disc(img, 22.5, 9.5, 5.5, (112, 98, 206, 255))
-    staff = outline(pad(staff_sprite(24), 1), NAVY)
-    img.alpha_composite(staff, (3, 1))
-    sparkle(img, 7, 8, GOLD_LIGHT)
-    sparkle(img, 25, 23, CYAN_LIGHT)
-    put(img, 12, 26, LAVENDER)
-    put(img, 20, 28, LILAC)
+    disc(img, 22.5, 9.5 + hover, 6.5 + pulse, (92, 64, 176, 255))
+    disc(img, 22.5, 9.5 + hover, 5.5 + pulse, (112, 98, 206, 255))
+    orb_colors = (mix(CYAN, CYAN_LIGHT, pulse * 0.5), CYAN_LIGHT, mix(CYAN_DARK, CYAN, pulse * 0.5))
+    staff = outline(pad(staff_sprite(24, orb_colors), 1), NAVY)
+    img.alpha_composite(staff, (3, 1 + hover))
+    icon_sparkle(img, 7, 8, GOLD_LIGHT, TWINKLE[frame])
+    icon_sparkle(img, 25, 23, CYAN_LIGHT, TWINKLE[-frame])
+    # Loose magic that rises through the circle.
+    for x, y, color, first in ((12, 26, LAVENDER, 8), (20, 28, LILAC, 5)):
+        age = (first + frame) % ICON_FRAMES
+        put(img, x + age // 6 % 2 - first // 6 % 2, y + first // 3 - age // 3, color)
     # rounded frame with a bevel
     mask = canvas(s, s)
     ImageDraw.Draw(mask).rounded_rectangle((1, 1, s - 2, s - 2), radius=5, fill=WHITE)
@@ -776,6 +821,7 @@ BUTTONS = {
 def main():
     icon_img = make_icon()
     save(upscale(icon_img, 16), "icon.png")
+    save_gif([make_icon(i) for i in range(ICON_FRAMES)], os.path.join(OUT, "icon.gif"), 16, 80)
     for version in ("1.20.1", "1.21.1"):
         path = os.path.join(ROOT, version, "common", "src", "main", "resources", "assets", "enchantable_staffs", "icon.png")
         if os.path.isdir(os.path.dirname(path)):
