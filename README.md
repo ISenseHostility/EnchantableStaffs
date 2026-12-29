@@ -105,7 +105,7 @@ Spells can be found in enchanting tables, on enchanted books (loot and librarian
 
 </details>
 
-Gills, Critical and Elemental Efficiency can be cast again in their last 10 seconds to renew them. Summons from Necromancy and Summon Vex follow you and teleport to catch up when they fall far behind. They help you fight whatever hurts you and what you hit, but never players or tamed animals, and the sun doesn't burn them. Each player can have 8 around them: summoning more sends the oldest away. Summon Skeleton Horse replaces the horse you summoned before.
+Gills, Critical and Elemental Efficiency can be cast again in their last 10 seconds to renew them. Summons from Necromancy and Summon Vex follow you and teleport to catch up when they fall far behind. They help you fight whatever hurts you and what you hit, with spells too, but never players or tamed animals, and the sun doesn't burn them. Each player can have 8 around them: summoning more sends the oldest away. Summon Skeleton Horse replaces the horse you summoned before.
 
 **Staff enchantments** go on staffs (not scrolls) next to the spell, up to level III, and come from the same places as other enchantments: enchanting tables, enchanted books and the anvil.
 

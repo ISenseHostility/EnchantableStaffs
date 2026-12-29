@@ -2,6 +2,18 @@
 
 The publish workflow uses the section whose heading matches `mod_version` as the release notes.
 
+## 3.9.0
+
+Spells that count as your own hits, for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1.
+
+### Changes
+- Your pets and your summons from Necromancy and Summon Vex go after what your spells hit, not just what you hit in melee or with an arrow. When a spell hits several creatures, monsters come before animals and villagers.
+- Fireball, Draconic Fireball and Wither Skull hit creatures and walls right in front of you. Before, they started up to 2 blocks ahead, so they went past a monster next to you and through thin walls. Mind the blast: up close, it hurts you too.
+
+### Fixes
+- Monsters killed by Lightning Bolt, Lightning Circle, Flame Breath, Freeze Breath, Frost Nova or the cold of Ice Shard dropped no experience, nor the loot only players get, such as blaze rods. These kills are yours now, if the monster dies within 10 seconds of the spell.
+- Fireball and Draconic Fireball flew up to a block beside your crosshair when you aimed steeply up or down.
+
 ## 3.8.0
 
 Spells that land where you mean them to, for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1.
