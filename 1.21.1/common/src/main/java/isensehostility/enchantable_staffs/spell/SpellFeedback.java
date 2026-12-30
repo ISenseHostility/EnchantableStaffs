@@ -40,6 +40,8 @@ public final class SpellFeedback {
         OCCUPIED,
         EVAPORATES,
         NO_ROOM_FOR_FIRE,
+        NO_GROUND,
+        UNDER_WATER,
         CANNOT_GROW,
         NOTHING_RIPE,
         FULL_HEALTH,

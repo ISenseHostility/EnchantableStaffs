@@ -254,8 +254,8 @@ public final class Spells {
         ServerPlayer player = c.player();
         int placed = 0;
         for (int[] offset : RING) {
-            BlockPos pos = ModUtils.surfaceAt(level, player.getX() + offset[0], player.getZ() + offset[1], player.getY());
-            if (level.getBlockState(pos).isAir() && ModUtils.canModify(player, pos) && BaseFireBlock.canBePlacedAt(level, pos, Direction.UP)) {
+            BlockPos pos = ModUtils.groundNear(level, player, offset[0], offset[1]);
+            if (pos != null && level.getBlockState(pos).isAir() && ModUtils.canModify(player, pos) && BaseFireBlock.canBePlacedAt(level, pos, Direction.UP)) {
                 level.setBlock(pos, BaseFireBlock.getState(level, pos), 11);
                 placed++;
             }
@@ -429,12 +429,17 @@ public final class Spells {
     static boolean lightningCircle(SpellContext c) {
         ServerPlayer player = c.player();
         int[][] offsets = {{10, 0}, {0, 10}, {-10, 0}, {0, -10}, {5, 5}, {-5, -5}, {5, -5}, {-5, 5}};
+        boolean struck = false;
         for (int[] offset : offsets) {
-            BlockPos pos = ModUtils.surfaceAt(c.level(), player.getX() + offset[0], player.getZ() + offset[1], player.getY());
+            BlockPos pos = ModUtils.groundNear(c.level(), player, offset[0], offset[1]);
+            if (pos == null) {
+                continue;
+            }
             summonLightning(c, Vec3.atBottomCenterOf(pos));
             ModUtils.particles(c.level(), ParticleTypes.FIREWORK, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D);
+            struck = true;
         }
-        return true;
+        return struck || fail(c, Reason.NO_GROUND);
     }
 
     private static void summonLightning(SpellContext c, Vec3 pos) {
@@ -512,7 +517,10 @@ public final class Spells {
     }
 
     static boolean flameBreath(SpellContext c) {
-        for (LivingEntity target : spareProtected(c, breath(c, 8, ParticleTypes.FLAME))) {
+        if (ModUtils.isUnderWater(c.player())) {
+            return fail(c, Reason.UNDER_WATER);
+        }
+        for (LivingEntity target : spareProtected(c, breath(c, 8, ParticleTypes.FLAME, ClipContext.Fluid.ANY))) {
             target.igniteForSeconds(5.0F);
             SpellTargets.onIndirectHit(c.player(), target); // fire names no attacker
         }
@@ -638,9 +646,17 @@ public final class Spells {
         return true;
     }
 
-    /** Draws the breath ({@code range} blocks, more with Reach) and returns everything it touches, excluding the caster, each entity once. */
+    /** A breath that goes through water. */
     private static List<LivingEntity> breath(SpellContext c, double range, ParticleOptions particle) {
-        List<Vec3> line = ModUtils.lineOfSight(c.player(), c.range(range));
+        return breath(c, range, particle, ClipContext.Fluid.NONE);
+    }
+
+    /**
+     * Draws the breath ({@code range} blocks, more with Reach) and returns everything it touches, excluding the caster, each entity once.
+     * Walls and {@code stoppedBy} end it.
+     */
+    private static List<LivingEntity> breath(SpellContext c, double range, ParticleOptions particle, ClipContext.Fluid stoppedBy) {
+        List<Vec3> line = ModUtils.lineOfSight(c.player(), c.range(range), stoppedBy);
         for (Vec3 point : line) {
             c.level().sendParticles(particle, point.x, point.y, point.z, 8, 0.3D, 0.3D, 0.3D, 0.02D);
         }
@@ -1064,10 +1080,18 @@ public final class Spells {
     static boolean ringOfFangs(SpellContext c) {
         ServerPlayer player = c.player();
         int warmup = 0;
+        boolean summoned = false;
         for (int[] offset : RING) {
-            BlockPos pos = ModUtils.surfaceAt(c.level(), player.getX() + offset[0], player.getZ() + offset[1], player.getY());
+            BlockPos pos = ModUtils.groundNear(c.level(), player, offset[0], offset[1]);
             warmup++;
+            if (pos == null) {
+                continue;
+            }
+            summoned = true;
             summonFang(c, pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, (float) Mth.atan2(offset[1], offset[0]), warmup);
+        }
+        if (!summoned) {
+            return fail(c, Reason.NO_GROUND);
         }
         ModUtils.particles(c.level(), ParticleTypes.CAMPFIRE_COSY_SMOKE, player.getX(), player.getY() + 1.0D, player.getZ());
         ModUtils.soundAt(c.level(), player, SoundEvents.EVOKER_CAST_SPELL);

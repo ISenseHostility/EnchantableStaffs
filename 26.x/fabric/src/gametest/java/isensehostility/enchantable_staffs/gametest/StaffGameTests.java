@@ -57,6 +57,8 @@ import isensehostility.enchantable_staffs.spell.StaffModifier;
 import net.blay09.mods.balm.Balm;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.Holder;
@@ -2450,6 +2452,103 @@ public class StaffGameTests {
         }
         check(projectile.isRemoved(), type.getId() + " hit nothing");
         return projectile;
+    }
+
+    // ------------------------------------------------------------------ 3.9.1
+
+    /** Under a roof or in a cave, the rings used to go off on top of it. */
+    @GameTest
+    public void ringsStayUnderTheRoof(GameTestHelper helper) {
+        floor(helper);
+        for (int x = 0; x < 8; x++) {
+            for (int z = 0; z < 8; z++) {
+                helper.setBlock(x, 5, z, Blocks.STONE);
+            }
+        }
+        ServerPlayer player = player(helper, 0.0F);
+        check(cast(helper, player, staff(helper, SpellType.RING_OF_FIRE), SpellType.RING_OF_FIRE), "ring of fire failed");
+        int fires = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(0, 1, 0, 7, 7, 7)) {
+            if (helper.getLevel().getBlockState(helper.absolutePos(pos)).is(Blocks.FIRE)) {
+                check(pos.getY() == 1, "fire at height " + pos.getY() + " instead of on the floor");
+                helper.setBlock(pos.immutable(), Blocks.AIR);
+                fires++;
+            }
+        }
+        check(fires >= 15, "expected a ring of fire on the floor, found " + fires);
+
+        // A pillar where the ring goes: the fang climbs onto a low one, and doesn't go through a high one to the roof.
+        helper.setBlock(0, 1, 4, Blocks.STONE);
+        for (int y = 1; y < 5; y++) {
+            helper.setBlock(4, y, 0, Blocks.STONE);
+        }
+        check(cast(helper, player, staff(helper, SpellType.RING_OF_FANGS), SpellType.RING_OF_FANGS), "ring of fangs failed");
+        double floor = player.getY();
+        BlockPos low = helper.absolutePos(new BlockPos(0, 2, 4));
+        List<EvokerFangs> fangs = helper.getLevel().getEntitiesOfClass(EvokerFangs.class, around(player, 12), fang -> fang.getOwner() == player);
+        check(fangs.size() >= 15, "expected a ring of fangs, found " + fangs.size());
+        check(fangs.stream().anyMatch(fang -> fang.blockPosition().equals(low)), "no fang on the low pillar");
+        for (EvokerFangs fang : fangs) {
+            check(fang.getY() < floor + 2.0D, "a fang is " + (fang.getY() - floor) + " blocks above the floor");
+            fang.discard();
+        }
+        discard(player);
+        helper.succeed();
+    }
+
+    /** Grass and flowers can be looked at, so they used to stop breaths and hide creatures from aimed spells. */
+    @GameTest(maxTicks = 100)
+    public void grassStopsNoSpells(GameTestHelper helper) {
+        floor(helper);
+        for (int x = 3; x <= 5; x++) {
+            BlockState grass = Blocks.TALL_GRASS.defaultBlockState();
+            helper.setBlock(x, 1, 5, grass);
+            helper.setBlock(x, 2, 5, grass.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER));
+        }
+        ServerPlayer player = player(helper, 10.0F);
+        Zombie zombie = helper.spawn(Compat.ZOMBIE, 4, 1, 6);
+        zombie.setNoAi(true);
+        check(cast(helper, player, staff(helper, SpellType.FLAME_BREATH), SpellType.FLAME_BREATH), "flame breath failed");
+        check(zombie.isOnFire(), "grass stopped the flame breath");
+        check(cast(helper, player, staff(helper, SpellType.ENTANGLE), SpellType.ENTANGLE), "grass hid the zombie from entangle");
+        check(cast(helper, player, staff(helper, SpellType.LIGHTNING_BOLT), SpellType.LIGHTNING_BOLT), "lightning bolt failed");
+        checkMadeAt(helper, player, LightningBolt.class, zombie);
+        discard(player);
+        helper.succeed();
+    }
+
+    /** Breaths ended where water begins: under water they did nothing, but took their charge. */
+    @GameTest
+    public void breathsWorkUnderWater(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 10.0F);
+        for (int from : new int[]{0, 6}) { // the caster under water too, then only the zombie
+            for (BlockPos pos : BlockPos.betweenClosed(0, 1, from, 7, 3, 7)) {
+                helper.setBlock(pos.immutable(), Blocks.WATER);
+            }
+            Zombie zombie = helper.spawn(Compat.ZOMBIE, 4, 1, 6);
+            zombie.setNoAi(true);
+            check(cast(helper, player, staff(helper, SpellType.FREEZE_BREATH), SpellType.FREEZE_BREATH), "freeze breath failed");
+            check(zombie.isFullyFrozen(), "freeze breath did not reach the zombie (water from " + from + ")");
+            check(cast(helper, player, staff(helper, SpellType.DRAGON_BREATH), SpellType.DRAGON_BREATH), "dragon breath failed");
+            check(zombie.getHealth() < zombie.getMaxHealth(), "dragon breath did not reach the zombie (water from " + from + ")");
+            FriendlyMobs.makeFriendly(zombie);
+            check(cast(helper, player, staff(helper, SpellType.HEALING_RAY), SpellType.HEALING_RAY), "healing ray did not reach the zombie (water from " + from + ")");
+            zombie.discard();
+
+            if (from == 0) {
+                Zombie wet = helper.spawn(Compat.ZOMBIE, 4, 1, 6);
+                wet.setNoAi(true);
+                check(!cast(helper, player, staff(helper, SpellType.FLAME_BREATH), SpellType.FLAME_BREATH), "flame breath should fizzle under water");
+                check(!wet.isOnFire(), "flame breath burned under water");
+                wet.discard();
+            }
+            for (BlockPos pos : BlockPos.betweenClosed(0, 1, from, 7, 3, 7)) {
+                helper.setBlock(pos.immutable(), Blocks.AIR);
+            }
+        }
+        discard(player);
+        helper.succeed();
     }
 
     // ------------------------------------------------------------------ helpers

@@ -9,13 +9,16 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -46,11 +49,16 @@ public final class ModUtils {
         return ((BalmHolderRegistration<T>) registration).asHolder();
     }
 
-    /** Block ray trace along the player's view, up to {@code range} blocks. */
+    /** Block ray trace along the player's view, up to {@code range} blocks: the block they look at, grass and flowers included. */
     public static BlockHitResult rayTrace(Level level, Player player, ClipContext.Fluid fluids, double range) {
+        return rayTrace(level, player, ClipContext.Block.OUTLINE, fluids, range);
+    }
+
+    /** With {@link ClipContext.Block#COLLIDER}, only what a creature would bump into counts: not grass and flowers. */
+    private static BlockHitResult rayTrace(Level level, Player player, ClipContext.Block blocks, ClipContext.Fluid fluids, double range) {
         Vec3 start = player.getEyePosition();
         Vec3 end = start.add(player.getViewVector(1.0F).scale(range));
-        return level.clip(new ClipContext(start, end, ClipContext.Block.OUTLINE, fluids, player));
+        return level.clip(new ClipContext(start, end, blocks, fluids, player));
     }
 
     public static boolean hitBlock(BlockHitResult result) {
@@ -112,29 +120,40 @@ public final class ModUtils {
     }
 
     /**
-     * Topmost solid-ish block column position at x/z, respecting the dimension's
-     * height and ceiling (so the Nether roof is not picked).
+     * Where the ground is at {@code dx}/{@code dz} from the player, close to the height they stand at: up to 4 blocks up
+     * out of the ground, or 8 down to it (or to the surface of a liquid). So this stays in the room or cave they are in.
+     * Under the open sky it can be any height. {@code null} when there is no ground.
      */
-    public static BlockPos surfaceAt(ServerLevel level, double x, double z, double nearY) {
-        BlockPos column = BlockPos.containing(x, nearY, z);
-        if (level.dimensionType().hasCeiling()) {
-            // Search a small window around the caster instead of the bedrock roof.
-            BlockPos.MutableBlockPos pos = column.mutable();
-            for (int dy = 4; dy >= -8; dy--) {
-                pos.setY(column.getY() + dy);
-                if (level.getBlockState(pos).isAir() && !level.getBlockState(pos.below()).isAir()) {
-                    return pos.immutable();
+    public static BlockPos groundNear(ServerLevel level, Player player, double dx, double dz) {
+        BlockPos column = BlockPos.containing(player.getX() + dx, player.getY(), player.getZ() + dz);
+        if (isGround(level.getBlockState(column))) {
+            for (int up = 1; up <= 4; up++) {
+                if (!isGround(level.getBlockState(column.above(up)))) {
+                    return column.above(up);
                 }
             }
-            return column;
+        } else {
+            for (int down = 0; down <= 8; down++) {
+                BlockPos pos = column.below(down);
+                BlockState below = level.getBlockState(pos.below());
+                if (isGround(below) || !below.getFluidState().isEmpty() && level.getFluidState(pos).isEmpty()) {
+                    return pos;
+                }
+            }
         }
-        return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+        return !level.dimensionType().hasCeiling() && isUnderOpenSky(player)
+                ? level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column) : null;
     }
 
-    /** Points between the eyes and the first block hit, one per block, start excluded. */
-    public static List<Vec3> lineOfSight(Player player, double range) {
+    /** Something to stand on, as the heightmaps see it: not plants, carpets or liquids. */
+    private static boolean isGround(BlockState state) {
+        return Heightmap.Types.OCEAN_FLOOR.isOpaque().test(state);
+    }
+
+    /** Points between the eyes and the first obstacle, one per block, start excluded. Of liquids, only {@code fluids} are obstacles. */
+    public static List<Vec3> lineOfSight(Player player, double range, ClipContext.Fluid fluids) {
         Vec3 start = player.getEyePosition();
-        BlockHitResult hit = rayTrace(player.level(), player, ClipContext.Fluid.ANY, range);
+        BlockHitResult hit = rayTrace(player.level(), player, ClipContext.Block.COLLIDER, fluids, range);
         Vec3 end = hit.getType() == HitResult.Type.MISS ? start.add(player.getViewVector(1.0F).scale(range)) : hit.getLocation();
         double length = end.distanceTo(start);
         List<Vec3> points = new ArrayList<>();
@@ -158,7 +177,7 @@ public final class ModUtils {
     /** The first creature {@code filter} accepts along the player's view, up to {@code range} blocks and not through walls. Forgives a near miss. */
     public static LivingEntity aimedAt(Player player, double range, Predicate<LivingEntity> filter) {
         Vec3 start = player.getEyePosition();
-        Vec3 end = rayTrace(player.level(), player, ClipContext.Fluid.NONE, range).getLocation();
+        Vec3 end = rayTrace(player.level(), player, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, range).getLocation();
         LivingEntity closest = null;
         double closestDistance = Double.MAX_VALUE;
         for (LivingEntity entity : player.level().getEntitiesOfClass(LivingEntity.class, new AABB(start, end).inflate(1.0D),
@@ -202,6 +221,13 @@ public final class ModUtils {
             return false;
         }
         return !(caster instanceof Player player) || canModify(player, pos);
+    }
+
+    /** Whether the entity's eyes are in water, right now: {@code Entity#isEyeInFluid} is as old as its last tick. */
+    public static boolean isUnderWater(Entity entity) {
+        BlockPos eyes = BlockPos.containing(entity.getEyePosition());
+        FluidState fluid = entity.level().getFluidState(eyes);
+        return fluid.is(FluidTags.WATER) && entity.getEyeY() < eyes.getY() + fluid.getHeight(entity.level(), eyes);
     }
 
     /** Whether rain could fall on the entity's head: nothing that blocks motion is above its eyes. */

@@ -53,6 +53,8 @@
   "message.enchantable_staffs.occupied": "Something is already there",
   "message.enchantable_staffs.evaporates": "The water evaporates",
   "message.enchantable_staffs.no_room_for_fire": "There's no room for fire around you",
+  "message.enchantable_staffs.no_ground": "There's no ground around you",
+  "message.enchantable_staffs.under_water": "Flames go out under water",
   "message.enchantable_staffs.cannot_grow": "Nothing there can grow",
   "message.enchantable_staffs.nothing_ripe": "No ripe crops nearby",
   "message.enchantable_staffs.full_health": "You're already at full health",
