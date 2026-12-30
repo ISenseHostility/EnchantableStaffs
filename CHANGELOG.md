@@ -2,6 +2,15 @@
 
 The publish workflow uses the section whose heading matches `mod_version` as the release notes.
 
+## 3.9.1
+
+Spells that work wherever you stand: indoors, in caves, in tall grass and under water. For every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1.
+
+### Fixes
+- Ring of Fire, Ring of Fangs and Lightning Circle went off on the roof when cast indoors, and up on the surface when cast in a cave. They now go off around you, on the ground near your own height, and leave out the spots where there is none.
+- Tall grass, flowers and other plants you can walk through stopped Flame Breath, Freeze Breath, Dragon Breath and Healing Ray. They also hid creatures from the spells you aim at them, such as Lightning Bolt and Entangle.
+- Freeze Breath and Dragon Breath did nothing under water but still took their charge, and Healing Ray found no one to heal there. All three now work under water, and reach into it from outside. Flame Breath still doesn't: under water it now fizzles and takes no charge.
+
 ## 3.9.0
 
 Spells that count as your own hits, for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1.
