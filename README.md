@@ -124,7 +124,7 @@ Combine a staff with a material in a **smithing table** (no template needed) to 
 |---|---|---|
 | **Cold Affinity** | Blue Ice | Regenerate charge twice as fast in cold biomes. |
 | **Heat Affinity** | Shroomlight | Regenerate charge twice as fast in hot biomes. |
-| **Gluttony** | Cake | Left-click to feed it the food in your off-hand: 5 charge per hunger point (a loaf of bread gives 25). Sneak to feed it until your charge is full. |
+| **Gluttony** | Cake | Left-click to feed it the food in your off-hand: 5 charge per hunger point (a loaf of bread gives 25). Sneak to feed it until your charge is full. You get bowls and bottles back. |
 | **Greed** | Block of Emerald | Left-click to feed it ores, ingots and gems from your off-hand (coal 10, iron 20, a diamond 100, a netherite ingot 1000). Sneak to feed it until your charge is full. Datapacks can change the values. |
 | **Envy** | Eye of Ender | Fully charged melee hits steal charge equal to the target's maximum health, once every 2 seconds per creature. |
 

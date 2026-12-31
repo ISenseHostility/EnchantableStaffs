@@ -2,6 +2,15 @@
 
 The publish workflow uses the section whose heading matches `mod_version` as the release notes.
 
+## 3.9.2
+
+Spells that leave your mount and the neighbors alone, for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1.
+
+### Fixes
+- Your own spells hurt the animal you were riding if it is one that can't be tamed, such as a camel, pig or strider: Flame Breath set it on fire and Frost Nova froze it. Harmful spells now spare whatever you ride, and Area Heal and Healing Ray always heal it.
+- Flame Breath, Freeze Breath, Dragon Breath and Healing Ray reached up to a block and a half through walls. Walls stop them now, but what sticks out above or beside a wall can still be hit.
+- Gluttony ate the bowl along with the stew, and the bottle along with the honey. You get them back now, also when you sneak to feed it several at once.
+
 ## 3.9.1
 
 Spells that work wherever you stand: indoors, in caves, in tall grass and under water. For every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1.
