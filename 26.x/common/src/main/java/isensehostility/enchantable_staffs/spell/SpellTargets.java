@@ -25,8 +25,8 @@ public final class SpellTargets {
 
     /**
      * Whether a harmful spell cast by {@code caster} must spare {@code target}: the caster, players the
-     * caster may not hurt (PvP off, or a team without friendly fire), teammates, the caster's own pets
-     * and mounts, and friendly summons.
+     * caster may not hurt (PvP off, or a team without friendly fire), teammates, the caster's own pets,
+     * what the caster is riding, and friendly summons.
      */
     public static boolean isProtected(ServerPlayer caster, Entity target) {
         if (target == caster) {
@@ -42,7 +42,8 @@ public final class SpellTargets {
         if (target instanceof OwnableEntity ownable && ownable.getOwnerReference() != null && ownable.getOwnerReference().matches(caster)) {
             return true;
         }
-        return FriendlyMobs.isFriendly(target);
+        // Camels, pigs and striders, among others, have no owner.
+        return FriendlyMobs.isFriendly(target) || target.hasIndirectPassenger(caster);
     }
 
     /**

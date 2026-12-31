@@ -2,6 +2,7 @@ package isensehostility.enchantable_staffs.e2e;
 
 import isensehostility.enchantable_staffs.EnchantableStaffs;
 import isensehostility.enchantable_staffs.charge.ChargeManager;
+import isensehostility.enchantable_staffs.charge.ModifierLogic;
 import isensehostility.enchantable_staffs.entity.FriendlyMobs;
 import isensehostility.enchantable_staffs.entity.Summons;
 import isensehostility.enchantable_staffs.registry.ModBlocks;
@@ -11,6 +12,7 @@ import isensehostility.enchantable_staffs.spell.SpellContext;
 import isensehostility.enchantable_staffs.spell.SpellExplosions;
 import isensehostility.enchantable_staffs.spell.SpellType;
 import isensehostility.enchantable_staffs.spell.Spells;
+import isensehostility.enchantable_staffs.spell.StaffModifier;
 import net.blay09.mods.balm.api.Balm;
 import net.blay09.mods.balm.api.event.TickPhase;
 import net.blay09.mods.balm.api.event.TickType;
@@ -94,6 +96,7 @@ public final class SmokeTest {
             attempt("casting " + type.getId(), () -> cast(level, fakePlayers.apply(level), type));
         } else if (tick == INTERVAL * (spells.size() + 1)) {
             attempt("casting from a staff and a scroll", () -> useItems(level, fakePlayers.apply(level)));
+            attempt("feeding a Gluttony staff", () -> feed(level, fakePlayers.apply(level)));
             attempt("a spell explosion", () -> explode(level, fakePlayers.apply(level)));
             attempt("a summon", () -> summons(level, fakePlayers.apply(level)));
         } else if (tick == INTERVAL * (spells.size() + 1) + SETTLE) {
@@ -159,6 +162,21 @@ public final class SmokeTest {
         player.setItemInHand(InteractionHand.MAIN_HAND, scrolls);
         check(scrolls.use(level, player, InteractionHand.MAIN_HAND).getResult().consumesAction(), "casting from a scroll failed");
         check(scrolls.getCount() == 2, "the scroll was not used up");
+    }
+
+    /** Gluttony leaves the bowl and the bottle: the loaders have their own idea of what items leave behind. */
+    private static void feed(ServerLevel level, ServerPlayer player) {
+        reset(level, player);
+        ItemStack staff = ModItems.IRON_STAFF.get().getDefaultInstance();
+        StaffModifier.set(staff, StaffModifier.GLUTTONY);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        ChargeManager.setCharge(player, 0);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.MUSHROOM_STEW));
+        ModifierLogic.onLeftClick(player);
+        check(player.getOffhandItem().is(Items.BOWL), "Gluttony left " + player.getOffhandItem() + " of a stew instead of the bowl");
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.HONEY_BOTTLE));
+        ModifierLogic.onLeftClick(player);
+        check(player.getOffhandItem().is(Items.GLASS_BOTTLE), "Gluttony left " + player.getOffhandItem() + " of a honey bottle instead of the glass bottle");
     }
 
     /** A spell explosion between a summon and a monster: only the monster gets hurt. */

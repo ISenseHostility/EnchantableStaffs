@@ -2551,6 +2551,122 @@ public class StaffGameTests {
         helper.succeed();
     }
 
+    // ------------------------------------------------------------------ 3.9.2
+
+    /** Animals nobody can tame, such as camels, pigs and striders, have no owner to spare them for. */
+    @GameTest
+    public void spellsSpareTheMount(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 40.0F);
+        Mob mount = (Mob) helper.spawn(entityType("pig"), 4, 1, 4);
+        mount.setNoAi(true);
+        Zombie zombie = helper.spawn(Compat.ZOMBIE, 4, 1, 6);
+        zombie.setNoAi(true);
+        check(player.startRiding(mount, true, false), "could not get on the pig");
+        mount.positionRider(player);
+
+        check(cast(helper, player, staff(helper, SpellType.FLAME_BREATH), SpellType.FLAME_BREATH), "flame breath failed");
+        check(zombie.isOnFire(), "flame breath missed the zombie");
+        check(!mount.isOnFire(), "flame breath burned the caster's mount");
+        check(cast(helper, player, staff(helper, SpellType.FROST_NOVA), SpellType.FROST_NOVA), "frost nova failed");
+        check(zombie.isFullyFrozen(), "frost nova missed the zombie");
+        check(mount.getTicksFrozen() == 0, "frost nova froze the caster's mount");
+        player.setXRot(90.0F);
+        check(!cast(helper, player, staff(helper, SpellType.ENTANGLE), SpellType.ENTANGLE), "entangle rooted the caster's mount");
+        check(SpellTargets.isHealable(player, mount), "healing spells should help the caster's mount");
+
+        player.stopRiding();
+        check(!SpellTargets.isProtected(player, mount), "a pig nobody rides must not be spared");
+        discard(player);
+        helper.succeed();
+    }
+
+    /** Breaths are 3 blocks wide, and used to reach that far through walls too. */
+    @GameTest
+    public void breathsStopAtWalls(GameTestHelper helper) {
+        floor(helper);
+        for (int x = 0; x < 8; x++) {
+            for (int y = 1; y <= 4; y++) {
+                helper.setBlock(x, y, 6, Blocks.STONE);
+            }
+        }
+        ServerPlayer player = player(helper, 0.0F);
+        Vec3 pos = helper.absoluteVec(new Vec3(4.5, 1.0, 4.95));
+        player.snapTo(pos.x, pos.y, pos.z, 0.0F, 0.0F);
+        Zombie behind = helper.spawn(Compat.ZOMBIE, 4, 1, 7);
+        behind.setNoAi(true);
+        Zombie beside = helper.spawn(Compat.ZOMBIE, 5, 1, 5);
+        beside.setNoAi(true);
+        check(cast(helper, player, staff(helper, SpellType.FLAME_BREATH), SpellType.FLAME_BREATH), "flame breath failed");
+        check(cast(helper, player, staff(helper, SpellType.FREEZE_BREATH), SpellType.FREEZE_BREATH), "freeze breath failed");
+        check(cast(helper, player, staff(helper, SpellType.DRAGON_BREATH), SpellType.DRAGON_BREATH), "dragon breath failed");
+        check(beside.isOnFire() && beside.isFullyFrozen() && beside.getHealth() < beside.getMaxHealth(), "a breath missed the zombie on this side of the wall");
+        check(!behind.isOnFire(), "flame breath went through a wall");
+        check(!behind.isFullyFrozen(), "freeze breath went through a wall");
+        check(behind.getHealth() == behind.getMaxHealth(), "dragon breath went through a wall");
+
+        beside.discard();
+        FriendlyMobs.makeFriendly(behind);
+        check(!cast(helper, player, staff(helper, SpellType.HEALING_RAY), SpellType.HEALING_RAY), "healing ray went through a wall");
+
+        for (int x = 0; x < 8; x++) { // what sticks out above a low wall is still within reach
+            for (int y = 2; y <= 4; y++) {
+                helper.setBlock(x, y, 6, Blocks.AIR);
+            }
+        }
+        check(cast(helper, player, staff(helper, SpellType.HEALING_RAY), SpellType.HEALING_RAY), "healing ray stopped at a wall it goes over");
+        discard(player);
+        helper.succeed();
+    }
+
+    /** Gluttony used to eat the bowl with the stew. */
+    @GameTest
+    public void gluttonyLeavesBowlsAndBottles(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper, 0.0F);
+        ItemStack gluttony = new ItemStack(ModItems.PLATED_NETHERITE_STAFF.asItem());
+        StaffModifier.set(gluttony, StaffModifier.GLUTTONY);
+        player.setItemInHand(InteractionHand.MAIN_HAND, gluttony);
+
+        for (Item stew : List.of(Items.MUSHROOM_STEW, Items.RABBIT_STEW, Items.BEETROOT_SOUP, Items.SUSPICIOUS_STEW)) {
+            ChargeManager.setCharge(player, 0);
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(stew));
+            ModifierLogic.onLeftClick(player);
+            check(ChargeManager.getCharge(player) > 0, "Gluttony did not eat " + stew);
+            check(player.getOffhandItem().is(Items.BOWL) && player.getOffhandItem().getCount() == 1, stew + " left " + player.getOffhandItem() + " instead of a bowl");
+        }
+
+        ChargeManager.setCharge(player, ChargeManager.getMaxCharge(player) - 60);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.HONEY_BOTTLE, 5));
+        player.setShiftKeyDown(true);
+        ModifierLogic.onLeftClick(player);
+        check(player.getOffhandItem().is(Items.HONEY_BOTTLE) && player.getOffhandItem().getCount() == 3, "Gluttony should drink 2 bottles of honey to fill up");
+        check(player.getInventory().countItem(Items.GLASS_BOTTLE) == 2, "2 bottles of honey left " + player.getInventory().countItem(Items.GLASS_BOTTLE) + " glass bottles");
+
+        for (int slot = 0; slot < 36; slot++) { // no room for the bottle
+            if (player.getInventory().getItem(slot).isEmpty() || player.getInventory().getItem(slot).is(Items.GLASS_BOTTLE)) {
+                player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+            }
+        }
+        player.setShiftKeyDown(false);
+        ChargeManager.setCharge(player, 0);
+        ModifierLogic.onLeftClick(player);
+        check(dropped(helper, player, Items.GLASS_BOTTLE) == 1, "with a full inventory, the bottle should drop");
+
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.BREAD, 1));
+        ChargeManager.setCharge(player, 0);
+        ModifierLogic.onLeftClick(player);
+        check(player.getOffhandItem().isEmpty(), "bread leaves nothing behind");
+
+        player.setGameMode(GameType.CREATIVE);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.MUSHROOM_STEW));
+        ChargeManager.setCharge(player, 0);
+        ModifierLogic.onLeftClick(player);
+        check(player.getOffhandItem().is(Items.MUSHROOM_STEW), "creative mode keeps the food");
+        discard(player);
+        helper.succeed();
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private static void plant(GameTestHelper helper, int x, int z, BlockState crop) {

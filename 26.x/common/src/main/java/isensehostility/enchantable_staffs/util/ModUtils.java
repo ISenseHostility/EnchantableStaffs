@@ -164,14 +164,25 @@ public final class ModUtils {
         return points;
     }
 
-    /** Every living entity within {@code thickness} of the line of sight, each one only once. */
+    /** Every living entity within {@code thickness} of the line of sight and not behind a wall, each one only once. */
     public static List<LivingEntity> entitiesAlong(Player player, List<Vec3> line, double thickness) {
         Set<LivingEntity> found = new LinkedHashSet<>();
         for (Vec3 point : line) {
             found.addAll(player.level().getEntitiesOfClass(LivingEntity.class, new AABB(point, point).inflate(thickness),
-                    entity -> entity != player && entity.isAlive()));
+                    entity -> entity != player && entity.isAlive() && !found.contains(entity) && reaches(player, point, entity.getBoundingBox())));
         }
         return new ArrayList<>(found);
+    }
+
+    /** Whether no wall is between {@code point} and the nearest part or the middle of {@code target}. */
+    private static boolean reaches(Player player, Vec3 point, AABB target) {
+        Vec3 nearest = new Vec3(Math.max(target.minX, Math.min(point.x, target.maxX)), Math.max(target.minY, Math.min(point.y, target.maxY)),
+                Math.max(target.minZ, Math.min(point.z, target.maxZ)));
+        return isClear(player, point, nearest) || isClear(player, point, target.getCenter());
+    }
+
+    private static boolean isClear(Player player, Vec3 from, Vec3 to) {
+        return !hitBlock(player.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)));
     }
 
     /** The first creature {@code filter} accepts along the player's view, up to {@code range} blocks and not through walls. Forgives a near miss. */

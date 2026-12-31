@@ -1,5 +1,6 @@
 package isensehostility.enchantable_staffs.charge;
 
+import isensehostility.enchantable_staffs.compat.Compat;
 import isensehostility.enchantable_staffs.entity.AttackStrengthTracker;
 import isensehostility.enchantable_staffs.entity.StaffHitTracker;
 import isensehostility.enchantable_staffs.item.StaffItem;
@@ -8,10 +9,12 @@ import isensehostility.enchantable_staffs.util.ModUtils;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.UseRemainder;
 
 /**
  * Charge gained from staff modifiers.
@@ -74,12 +77,37 @@ public final class ModifierLogic {
 
         ChargeManager.addCharge(player, (int) Math.min(Integer.MAX_VALUE, (long) perItem * count));
         if (!creative) {
+            ItemStack remainder = modifier == StaffModifier.GLUTTONY ? foodRemainder(offhand) : ItemStack.EMPTY;
             offhand.shrink(count);
+            giveRemainder(player, remainder, count);
         }
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 modifier == StaffModifier.GLUTTONY ? SoundEvents.GENERIC_EAT.value() : SoundEvents.AMETHYST_BLOCK_CHIME,
                 player.getSoundSource(), 0.6F, 1.2F);
         ChargeManager.sync(player, true);
+    }
+
+    /** What eating {@code food} leaves: the bowl of a stew, the bottle of honey. */
+    private static ItemStack foodRemainder(ItemStack food) {
+        UseRemainder remainder = food.get(DataComponents.USE_REMAINDER);
+        return remainder != null ? remainder.convertInto().create() : ItemStack.EMPTY;
+    }
+
+    /** Gives the player {@code remainder} once for each of {@code count} foods: in the off-hand if that is empty now, else in the inventory. */
+    private static void giveRemainder(ServerPlayer player, ItemStack remainder, int count) {
+        int left = remainder.getCount() * count;
+        while (left > 0) {
+            ItemStack given = remainder.copyWithCount(Math.min(left, remainder.getMaxStackSize()));
+            left -= given.getCount();
+            if (player.getOffhandItem().isEmpty()) {
+                player.setItemInHand(InteractionHand.OFF_HAND, given);
+                continue;
+            }
+            player.getInventory().add(given);
+            if (!given.isEmpty()) {
+                Compat.drop(player, given);
+            }
+        }
     }
 
     /** Charge one of {@code stack} gives a staff with this modifier: food for Gluttony, ores and ingots for Greed. */
