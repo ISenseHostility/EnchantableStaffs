@@ -20,6 +20,7 @@
     "ProjectileMixin",
     "ServerExplosionMixin",
     "ServerPlayerMixin",
+    "ShapedRecipeMixin",
     "WitherSkullMixin"
   ],
   "client": [

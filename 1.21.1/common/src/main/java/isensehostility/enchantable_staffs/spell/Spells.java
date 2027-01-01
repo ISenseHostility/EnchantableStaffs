@@ -717,10 +717,10 @@ public final class Spells {
         return true;
     }
 
-    /** Lifts the curses from the item in the off-hand or, when that has none, from the armor the caster wears. */
+    /** Lifts the curses from the item in the other hand or, when that has none, from the armor the caster wears. */
     static boolean cleansing(SpellContext c) {
         ServerPlayer player = c.player();
-        boolean cleansed = removeCurses(player.getItemInHand(InteractionHand.OFF_HAND));
+        boolean cleansed = removeCurses(player.getItemInHand(otherHand(c.hand())));
         if (!cleansed) {
             for (EquipmentSlot slot : EquipmentSlot.values()) {
                 ItemStack worn = player.getItemBySlot(slot);
@@ -856,8 +856,7 @@ public final class Spells {
      * else one of the elements of the staffs in the hotbar, else any allowed one.
      */
     public static Element pickEfficientElement(Player player, InteractionHand hand, List<Element> allowed) {
-        InteractionHand other = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-        List<Element> candidates = staffElements(player.getItemInHand(other), allowed);
+        List<Element> candidates = staffElements(player.getItemInHand(otherHand(hand)), allowed);
         if (candidates.isEmpty()) {
             for (int slot = 0; slot < Inventory.getSelectionSize(); slot++) {
                 candidates.addAll(staffElements(player.getInventory().getItem(slot), allowed));
@@ -884,7 +883,7 @@ public final class Spells {
 
     static boolean magicalStrengthening(SpellContext c) {
         ServerPlayer player = c.player();
-        ItemStack weapon = player.getItemInHand(InteractionHand.OFF_HAND);
+        ItemStack weapon = player.getItemInHand(otherHand(c.hand()));
         Holder<Enchantment> strengthening = ModEnchantments.holder(c.level().registryAccess(), ModEnchantments.MAGICAL_STRENGTHENING_WEAPON);
         if (!ModUtils.isMeleeWeapon(weapon)) {
             return fail(c, Reason.NO_WEAPON);
@@ -1156,6 +1155,11 @@ public final class Spells {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /** The hand that isn't casting: spells on a held item work on what is in this one. */
+    private static InteractionHand otherHand(InteractionHand hand) {
+        return hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+    }
 
     public static void markSpellEntity(Entity entity) {
         Balm.hooks().getPersistentData(entity).putBoolean(SPELL_ENTITY_TAG, true);

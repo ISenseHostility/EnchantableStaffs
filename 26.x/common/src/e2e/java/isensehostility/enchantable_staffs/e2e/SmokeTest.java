@@ -10,6 +10,7 @@ import isensehostility.enchantable_staffs.registry.ModBlocks;
 import isensehostility.enchantable_staffs.registry.ModEnchantments;
 import isensehostility.enchantable_staffs.registry.ModItems;
 import isensehostility.enchantable_staffs.spell.SpellContext;
+import isensehostility.enchantable_staffs.spell.SpellEnchantments;
 import isensehostility.enchantable_staffs.spell.SpellExplosions;
 import isensehostility.enchantable_staffs.spell.SpellType;
 import isensehostility.enchantable_staffs.spell.Spells;
@@ -33,6 +34,8 @@ import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -45,6 +48,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 
@@ -93,6 +97,7 @@ public final class SmokeTest {
         } else if (tick == INTERVAL * (spells.size() + 1)) {
             attempt("casting from a staff and a scroll", () -> useItems(level, fakePlayers.apply(level)));
             attempt("feeding a Gluttony staff", () -> feed(level, fakePlayers.apply(level)));
+            attempt("crafting a better staff", () -> upgrade(level));
             attempt("a spell explosion", () -> explode(level, fakePlayers.apply(level)));
             attempt("a summon", () -> summons(level, fakePlayers.apply(level)));
         } else if (tick == INTERVAL * (spells.size() + 1) + SETTLE) {
@@ -173,6 +178,19 @@ public final class SmokeTest {
         player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.HONEY_BOTTLE));
         ModifierLogic.onLeftClick(player);
         check(player.getOffhandItem().is(Items.GLASS_BOTTLE), "Gluttony left " + player.getOffhandItem() + " of a honey bottle instead of the glass bottle");
+    }
+
+    /** Crafting a better staff keeps the spell: the loaders have their own versions of shaped recipes. */
+    private static void upgrade(ServerLevel level) {
+        List<ItemStack> items = new ArrayList<>(Collections.nCopies(9, ItemStack.EMPTY));
+        items.set(4, enchanted(level, new ItemStack(ModItems.IRON_STAFF.asItem()), SpellType.FIREBALL));
+        for (int slot : new int[]{1, 2, 5}) {
+            items.set(slot, new ItemStack(Items.IRON_INGOT));
+        }
+        items.set(6, new ItemStack(Items.EMERALD));
+        CraftingInput grid = CraftingInput.of(3, 3, items);
+        ItemStack made = level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow().value().assemble(grid);
+        check(made.is(ModItems.REINFORCED_IRON_STAFF.asItem()) && SpellEnchantments.getSpell(made) == SpellType.FIREBALL, "crafting a better staff made " + made + " without its spell");
     }
 
     /** A spell explosion between a summon and a monster: only the monster gets hurt. */

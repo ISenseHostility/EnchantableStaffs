@@ -23,6 +23,7 @@
     "ProjectileMixin",
     "PotionBrewingMixin",
     "ServerPlayerMixin",
+    "ShapedRecipeMixin",
     "WitherSkullMixin"
   ],
   "client": [

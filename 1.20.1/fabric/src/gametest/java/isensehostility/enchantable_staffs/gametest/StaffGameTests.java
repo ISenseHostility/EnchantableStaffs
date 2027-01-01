@@ -1,5 +1,6 @@
 package isensehostility.enchantable_staffs.gametest;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.ExperienceOrb;
 import isensehostility.enchantable_staffs.block.ConjuredIceBlock;
 import isensehostility.enchantable_staffs.entity.DefendSummonerGoal;
@@ -11,6 +12,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.animal.horse.SkeletonHorse;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.Snowball;
+import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.CocoaBlock;
 import net.minecraft.world.level.block.CropBlock;
@@ -1478,6 +1480,107 @@ public class StaffGameTests implements FabricGameTest {
         menu.getSlot(0).set(unbreaking);
         menu.createResult();
         check(!menu.getSlot(2).getItem().isEmpty(), "a staff with Unbreaking should still accept a spell");
+        discard(player);
+        helper.succeed();
+    }
+
+    /** A scroll of the spell a staff already has raises its level, as an enchanted book does. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void scrollsRaiseTheLevelOfTheSameSpell(GameTestHelper helper) {
+        check(iceShardAfterScroll(helper, 1, 1) == 2, "two of level I must make level II");
+        check(iceShardAfterScroll(helper, 1, 3) == 3, "the higher level must win");
+        check(iceShardAfterScroll(helper, 3, 3) == 0, "nothing goes over the maximum level");
+        check(iceShardAfterScroll(helper, 2, 1) == 0, "a lower level must not be used up for nothing");
+        helper.succeed();
+    }
+
+    /** The level of Ice Shard after combining a staff and a scroll that have it, or 0 if they can't be combined. */
+    private static int iceShardAfterScroll(GameTestHelper helper, int onStaff, int onScroll) {
+        ItemStack staff = new ItemStack(ModItems.IRON_STAFF.get());
+        staff.enchant(ModEnchantments.get(SpellType.ICE_SHARD), onStaff);
+        staff.enchant(Enchantments.UNBREAKING, 2);
+        ItemStack scroll = new ItemStack(ModItems.SCROLL.get());
+        scroll.enchant(ModEnchantments.get(SpellType.ICE_SHARD), onScroll);
+        ItemStack result = ScrollApplication.apply(staff, scroll);
+        check(result.isEmpty() || EnchantmentHelper.getItemEnchantmentLevel(Enchantments.UNBREAKING, result) == 2, "other enchantments must stay");
+        return EnchantmentHelper.getItemEnchantmentLevel(ModEnchantments.get(SpellType.ICE_SHARD), result);
+    }
+
+    /** Crafting a better staff must not cost its spell, modifier or name. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void craftedUpgradesKeepTheSpell(GameTestHelper helper) {
+        Item iron = Items.IRON_INGOT;
+        Item gold = Items.GOLD_INGOT;
+        Item nugget = Items.GOLD_NUGGET;
+        checkUpgrade(helper, ModItems.IRON_STAFF.get(), ModItems.REINFORCED_IRON_STAFF.get(), null, iron, iron, null, null, iron, Items.EMERALD, null, null);
+        checkUpgrade(helper, ModItems.GOLD_STAFF.get(), ModItems.REINFORCED_GOLD_STAFF.get(), null, gold, gold, null, null, gold, Items.DIAMOND, null, null);
+        checkUpgrade(helper, ModItems.NETHERITE_STAFF.get(), ModItems.PLATED_NETHERITE_STAFF.get(), nugget, gold, nugget, gold, null, gold, nugget, gold, nugget);
+        helper.succeed();
+    }
+
+    /** Crafts {@code from}, in the middle of the grid, into {@code to}. */
+    private static void checkUpgrade(GameTestHelper helper, Item from, Item to, Item... around) {
+        ItemStack old = new ItemStack(from);
+        List<ItemStack> grid = new ArrayList<>();
+        for (Item item : around) {
+            grid.add(item == null ? ItemStack.EMPTY : new ItemStack(item));
+        }
+        grid.set(4, old);
+        ItemStack plain = craft(helper, grid);
+        check(plain.is(to) && !plain.isEnchanted(), from + " made " + plain);
+
+        old.enchant(ModEnchantments.get(SpellType.FIREBALL), 2);
+        old.enchant(Enchantments.UNBREAKING, 3);
+        StaffModifier.set(old, StaffModifier.ENVY);
+        ServerPlayer player = player(helper, 0.0F);
+        Spells.setWarpPoint(player, old);
+        discard(player);
+        old.setHoverName(Component.literal("Sparky"));
+        old.setDamageValue(20);
+        ItemStack made = craft(helper, grid);
+        check(made.is(to) && made.getCount() == 1, from + " made " + made);
+        check(EnchantmentHelper.getItemEnchantmentLevel(ModEnchantments.get(SpellType.FIREBALL), made) == 2, "the spell was lost in " + made);
+        check(EnchantmentHelper.getItemEnchantmentLevel(Enchantments.UNBREAKING, made) == 3, "Unbreaking was lost in " + made);
+        check(StaffModifier.get(made) == StaffModifier.ENVY, "the modifier was lost in " + made);
+        check(made.hasCustomHoverName(), "the name was lost in " + made);
+        check(WarpPoint.get(made) != null, "the warp point was lost in " + made);
+        check(made.getDamageValue() == 0, "a crafted staff must be as good as new: " + made);
+        check(made.getMaxDamage() == new ItemStack(to).getMaxDamage(), "wrong durability on " + made);
+        check(old.getDamageValue() == 20 && old.is(from), "crafting must not touch the ingredient");
+    }
+
+    private static ItemStack craft(GameTestHelper helper, List<ItemStack> grid) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = player(helper, 0.0F);
+        CraftingMenu menu = new CraftingMenu(1, player.getInventory(), ContainerLevelAccess.create(level, helper.absolutePos(BlockPos.ZERO)));
+        for (int i = 0; i < 9; i++) {
+            menu.getSlot(1 + i).set(grid.get(i));
+        }
+        ItemStack made = menu.getSlot(0).getItem().copy();
+        for (int i = 0; i < 9; i++) {
+            menu.getSlot(1 + i).set(ItemStack.EMPTY);
+        }
+        discard(player);
+        return made;
+    }
+
+    /** Cast from the off-hand, spells that work on a held item take the one in the main hand. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH)
+    public void itemSpellsWorkFromEitherHand(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0.0F);
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.enchant(Enchantments.VANISHING_CURSE, 1);
+        player.setItemInHand(InteractionHand.MAIN_HAND, sword);
+
+        ItemStack cleansing = staff(SpellType.CLEANSING);
+        player.setItemInHand(InteractionHand.OFF_HAND, cleansing);
+        check(SpellType.CLEANSING.getSpell().cast(new SpellContext(helper.getLevel(), player, cleansing, InteractionHand.OFF_HAND, 1)), "cleansing from the off-hand failed");
+        check(EnchantmentHelper.getItemEnchantmentLevel(Enchantments.VANISHING_CURSE, player.getMainHandItem()) == 0, "the main hand is still cursed");
+
+        ItemStack strengthening = staff(SpellType.MAGICAL_STRENGTHENING);
+        player.setItemInHand(InteractionHand.OFF_HAND, strengthening);
+        check(SpellType.MAGICAL_STRENGTHENING.getSpell().cast(new SpellContext(helper.getLevel(), player, strengthening, InteractionHand.OFF_HAND, 4)), "strengthening from the off-hand failed");
+        check(player.getMainHandItem().isEnchanted(), "the sword in the main hand was not strengthened");
         discard(player);
         helper.succeed();
     }
