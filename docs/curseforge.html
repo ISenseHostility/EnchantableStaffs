@@ -10,7 +10,7 @@
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/book.png" width="32" height="32" alt="" /> <b>42 spells</b> as enchantments: fireballs, lightning, ice walls, healing, warping, summons, spectral wings and more.</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/book.png" width="32" height="32" alt="" /> <b>4 staff enchantments</b>: Capacity, Attunement, Thrift and Reach.</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/bolt.png" width="32" height="32" alt="" /> <b>Charge magic</b>: every spell costs charge, which regenerates over time and shows on your HUD.</li>
-<li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/scroll.png" width="32" height="32" alt="" /> <b>Scrolls</b> carry a spell: use one to cast it once without charge, or put it on any staff in an anvil for a flat 10 levels.</li>
+<li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/scroll.png" width="32" height="32" alt="" /> <b>Scrolls</b> carry a spell: use one to cast it once without charge, or put it on any staff in an anvil for a flat 10 levels. On a staff that has the same spell, it raises the level.</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gem.png" width="32" height="32" alt="" /> <b>Staff modifiers</b> from the smithing table that change how a staff gathers charge.</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/potion.png" width="32" height="32" alt="" /> <b>Charge potions</b> to raise, lower and refill your charge.</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/gear.png" width="32" height="32" alt="" /> <b>Server config</b> for every cost and spell, synced to every player who joins.</li>
@@ -28,7 +28,7 @@
 <tr><td><b>Netherite Staff</b></td><td>260</td><td>15</td><td>+400</td><td>+25%</td><td>-10%</td><td>Gold Staff + netherite ingot (smithing table, no template). Fire resistant</td></tr>
 <tr><td><b>Plated Netherite Staff</b></td><td>280</td><td>20</td><td>+500</td><td>+50%</td><td>-15%</td><td>Netherite Staff ringed by 4 gold ingots and 4 gold nuggets. Fire resistant</td></tr>
 </tbody></table>
-<p>The best staff anywhere in your inventory raises your maximum charge and regeneration (staffs don't add up: the best one counts). The spell cost reduction applies to the spells a staff casts. Repair staffs in an anvil with iron ingots (iron staffs), gold ingots (gold staffs) or netherite scrap (netherite staffs).</p>
+<p>The best staff anywhere in your inventory raises your maximum charge and regeneration (staffs don't add up: the best one counts). The spell cost reduction applies to the spells a staff casts. Repair staffs in an anvil with iron ingots (iron staffs), gold ingots (gold staffs) or netherite scrap (netherite staffs). Upgrading a staff keeps its spell, enchantments, modifier and name.</p>
 <ul>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/scroll.png" width="32" height="32" alt="" /> <b>Scroll</b>: 4 paper, 4 gold ingots and a Glowing Quill. Enchant it like a book, then use it to cast its spell once without charge, or put the spell on a staff.</li>
 <li><img src="https://raw.githubusercontent.com/ISenseHostility/EnchantableStaffs/latest/docs/images/icons/book.png" width="32" height="32" alt="" /> <b>Glowing Quill</b>: a feather and a glow ink sac.</li>
@@ -41,7 +41,7 @@
 <tr><td><b>Area Heal</b></td><td>I</td><td>300</td><td>Pure</td><td>Heals you and every creature within 15 blocks for 2 hearts, except hostile ones.</td></tr>
 <tr><td><b>Barkskin</b></td><td>II</td><td>300</td><td>Nature</td><td>Turns your skin to bark for 30 seconds: you take 20% less damage per level.</td></tr>
 <tr><td><b>Bite</b></td><td>I</td><td>100</td><td>Summon</td><td>Summons a single evoker fang on the creature or block you are looking at, up to 50 blocks away.</td></tr>
-<tr><td><b>Cleansing</b></td><td>I</td><td>400</td><td>Pure</td><td>Removes all curses from the item in your off-hand, or from the armor you wear if that item has none.</td></tr>
+<tr><td><b>Cleansing</b></td><td>I</td><td>400</td><td>Pure</td><td>Removes all curses from the item in your other hand, or from the armor you wear if that item has none.</td></tr>
 <tr><td><b>Conversion</b></td><td>I</td><td>300</td><td>Undead</td><td>Turns undead monsters within 30 blocks into allies.</td></tr>
 <tr><td><b>Create Lava</b></td><td>I</td><td>80</td><td>Fire</td><td>Creates a lava source on the block you are looking at, up to 100 blocks away.</td></tr>
 <tr><td><b>Create Water</b></td><td>I</td><td>60</td><td>Water</td><td>Creates a water source on the block you are looking at, up to 100 blocks away. Fizzles in the Nether.</td></tr>
@@ -68,7 +68,7 @@
 <tr><td><b>Ice Wall</b></td><td>I</td><td>120</td><td>Ice</td><td>Raises a wall of ice on the block you are looking at, up to 50 blocks away. It melts after 10 seconds.</td></tr>
 <tr><td><b>Lightning Bolt</b></td><td>I</td><td>100</td><td>Lightning</td><td>Calls down a lightning bolt on the creature or block you are looking at, up to 100 blocks away.</td></tr>
 <tr><td><b>Lightning Circle</b></td><td>I</td><td>200</td><td>Lightning</td><td>Calls down a circle of lightning bolts around you.</td></tr>
-<tr><td><b>Magical Strengthening</b></td><td>IV</td><td>900</td><td>-</td><td>Enchants the weapon in your off-hand with Magical Strengthening for 30 seconds.</td></tr>
+<tr><td><b>Magical Strengthening</b></td><td>IV</td><td>900</td><td>-</td><td>Enchants the weapon in your other hand with Magical Strengthening for 30 seconds.</td></tr>
 <tr><td><b>Necromancy</b></td><td>I</td><td>100</td><td>Undead</td><td>Raises an undead monster that fights other monsters for you and follows you.</td></tr>
 <tr><td><b>Ring of Fangs</b></td><td>I</td><td>200</td><td>Summon</td><td>Summons a ring of evoker fangs around you.</td></tr>
 <tr><td><b>Ring of Fire</b></td><td>I</td><td>150</td><td>Fire</td><td>Lights a ring of fire around you.</td></tr>

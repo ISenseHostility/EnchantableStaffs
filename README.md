@@ -28,7 +28,7 @@ Enchantable Staffs adds magic staffs that cast spells. Spells are enchantments: 
 <img src="docs/images/icons/book.png" width="32" height="32" align="top" alt=""> **42 spells** as enchantments: fireballs, lightning, ice walls, healing, warping, summons, spectral wings and more.  
 <img src="docs/images/icons/book.png" width="32" height="32" align="top" alt=""> **4 staff enchantments**: Capacity, Attunement, Thrift and Reach.  
 <img src="docs/images/icons/bolt.png" width="32" height="32" align="top" alt=""> **Charge magic**: every spell costs charge, which regenerates over time and shows on your HUD.  
-<img src="docs/images/icons/scroll.png" width="32" height="32" align="top" alt=""> **Scrolls** carry a spell: use one to cast it once without charge, or put it on any staff in an anvil for a flat 10 levels.  
+<img src="docs/images/icons/scroll.png" width="32" height="32" align="top" alt=""> **Scrolls** carry a spell: use one to cast it once without charge, or put it on any staff in an anvil for a flat 10 levels. On a staff that has the same spell, it raises the level.  
 <img src="docs/images/icons/gem.png" width="32" height="32" align="top" alt=""> **Staff modifiers** from the smithing table that change how a staff gathers charge.  
 <img src="docs/images/icons/potion.png" width="32" height="32" align="top" alt=""> **Charge potions** to raise, lower and refill your charge.  
 <img src="docs/images/icons/gear.png" width="32" height="32" align="top" alt=""> **Server config** for every cost and spell, synced to every player who joins.  
@@ -46,7 +46,7 @@ Enchantable Staffs adds magic staffs that cast spells. Spells are enchantments: 
 | **Netherite Staff** | 260 | 15 | +400 | +25% | -10% | Gold Staff + netherite ingot (smithing table, no template). Fire resistant |
 | **Plated Netherite Staff** | 280 | 20 | +500 | +50% | -15% | Netherite Staff ringed by 4 gold ingots and 4 gold nuggets. Fire resistant |
 
-The best staff anywhere in your inventory raises your maximum charge and regeneration (staffs don't add up: the best one counts). The spell cost reduction applies to the spells a staff casts. Repair staffs in an anvil with iron ingots (iron staffs), gold ingots (gold staffs) or netherite scrap (netherite staffs).
+The best staff anywhere in your inventory raises your maximum charge and regeneration (staffs don't add up: the best one counts). The spell cost reduction applies to the spells a staff casts. Repair staffs in an anvil with iron ingots (iron staffs), gold ingots (gold staffs) or netherite scrap (netherite staffs). Upgrading a staff keeps its spell, enchantments, modifier and name.
 
 <img src="docs/images/icons/scroll.png" width="32" height="32" align="top" alt=""> **Scroll**: 4 paper, 4 gold ingots and a Glowing Quill. Enchant it like a book, then use it to cast its spell once without charge, or put the spell on a staff.  
 <img src="docs/images/icons/book.png" width="32" height="32" align="top" alt=""> **Glowing Quill**: a feather and a glow ink sac.  
@@ -63,7 +63,7 @@ Spells can be found in enchanting tables, on enchanted books (loot and librarian
 | **Area Heal** | I | 300 | Pure | Heals you and every creature within 15 blocks for 2 hearts, except hostile ones. |
 | **Barkskin** | II | 300 | Nature | Turns your skin to bark for 30 seconds: you take 20% less damage per level. |
 | **Bite** | I | 100 | Summon | Summons a single evoker fang on the creature or block you are looking at, up to 50 blocks away. |
-| **Cleansing** | I | 400 | Pure | Removes all curses from the item in your off-hand, or from the armor you wear if that item has none. |
+| **Cleansing** | I | 400 | Pure | Removes all curses from the item in your other hand, or from the armor you wear if that item has none. |
 | **Conversion** | I | 300 | Undead | Turns undead monsters within 30 blocks into allies. |
 | **Create Lava** | I | 80 | Fire | Creates a lava source on the block you are looking at, up to 100 blocks away. |
 | **Create Water** | I | 60 | Water | Creates a water source on the block you are looking at, up to 100 blocks away. Fizzles in the Nether. |
@@ -90,7 +90,7 @@ Spells can be found in enchanting tables, on enchanted books (loot and librarian
 | **Ice Wall** | I | 120 | Ice | Raises a wall of ice on the block you are looking at, up to 50 blocks away. It melts after 10 seconds. |
 | **Lightning Bolt** | I | 100 | Lightning | Calls down a lightning bolt on the creature or block you are looking at, up to 100 blocks away. |
 | **Lightning Circle** | I | 200 | Lightning | Calls down a circle of lightning bolts around you. |
-| **Magical Strengthening** | IV | 900 | - | Enchants the weapon in your off-hand with Magical Strengthening for 30 seconds. |
+| **Magical Strengthening** | IV | 900 | - | Enchants the weapon in your other hand with Magical Strengthening for 30 seconds. |
 | **Necromancy** | I | 100 | Undead | Raises an undead monster that fights other monsters for you and follows you. |
 | **Ring of Fangs** | I | 200 | Summon | Summons a ring of evoker fangs around you. |
 | **Ring of Fire** | I | 150 | Fire | Lights a ring of fire around you. |

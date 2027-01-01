@@ -2,6 +2,17 @@
 
 The publish workflow uses the section whose heading matches `mod_version` as the release notes.
 
+## 3.10.0
+
+Staffs that keep their magic when you upgrade them, for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1.
+
+### Changes
+- A scroll of the spell a staff already has now raises its level in the anvil, as an enchanted book does: two of the same level make the next one, up to the spell's maximum, and otherwise the higher level counts. It costs 10 levels, like any scroll. Before, the anvil refused it.
+- Magical Strengthening and Cleansing work on the item in your other hand, whichever hand holds the staff. So you can keep your sword in your main hand and the staff in your off-hand.
+
+### Fixes
+- Crafting a Reinforced Iron, Reinforced Gold or Plated Netherite Staff wiped the staff you put in: its spell, enchantments, modifier, warp point and name were gone. The new staff keeps them all now, and still comes out undamaged.
+
 ## 3.9.2
 
 Spells that leave your mount and the neighbors alone, for every version: 1.20.1, 1.21.1 and 26.1 to 26.4.1.
